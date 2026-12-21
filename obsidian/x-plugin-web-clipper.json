@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "x-plugin Post",
+  "behavior": "create",
+  "noteNameFormat": "{{meta:name:xm-title|safe_name}}",
+  "path": "Clippings/X",
+  "noteContentFormat": "> **{{meta:name:xm-author}}** ({{meta:name:xm-handle}}) · {{meta:name:xm-published-at}} · [查看原推 ↗]({{meta:name:xm-url}})\n\n{{content}}\n",
+  "context": "",
+  "properties": [
+    {
+      "name": "type",
+      "value": "x-post",
+      "type": "text"
+    },
+    {
+      "name": "avatar",
+      "value": "{{meta:name:xm-avatar}}",
+      "type": "text"
+    },
+    {
+      "name": "author",
+      "value": "{{meta:name:xm-author}}",
+      "type": "text"
+    },
+    {
+      "name": "handle",
+      "value": "{{meta:name:xm-handle}}",
+      "type": "text"
+    },
+    {
+      "name": "url",
+      "value": "{{meta:name:xm-url}}",
+      "type": "text"
+    },
+    {
+      "name": "published",
+      "value": "{{meta:name:xm-published}}",
+      "type": "date"
+    },
+    {
+      "name": "published_at",
+      "value": "{{meta:name:xm-published-at}}",
+      "type": "text"
+    },
+    {
+      "name": "saved_at",
+      "value": "{{date|date:\"YYYY-MM-DD\"}}",
+      "type": "date"
+    },
+    {
+      "name": "summary",
+      "value": "{{meta:name:xm-summary}}",
+      "type": "text"
+    },
+    {
+      "name": "tags",
+      "value": "clippings/x",
+      "type": "multitext"
+    }
+  ],
+  "triggers": [
+    "/^https:\\/\\/(x|twitter)\\.com\\/[A-Za-z0-9_]+\\/status\\/\\d+/"
+  ]
+}

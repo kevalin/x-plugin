@@ -1,0 +1,45 @@
+{
+  "name": "x-plugin",
+  "version": "0.1.0",
+  "description": "Lightweight Manifest V3 extension for X (x.com): restores timeline view counts, hourly velocity, viral scores, mutual badges, and Obsidian Web Clipper metadata hooks.",
+  "homepage": "https://github.com/kevalin/x-plugin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kevalin/x-plugin.git"
+  },
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:edge": "wxt -b edge",
+    "dev:firefox": "wxt -b firefox --mv3",
+    "build": "wxt build -b chrome",
+    "build:chrome": "wxt build -b chrome",
+    "build:edge": "wxt build -b edge",
+    "build:firefox": "wxt build -b firefox --mv3",
+    "build:all": "pnpm build:chrome && pnpm build:edge && pnpm build:firefox",
+    "zip": "wxt zip -b chrome",
+    "zip:chrome": "wxt zip -b chrome",
+    "zip:edge": "wxt zip -b edge",
+    "zip:firefox": "wxt zip -b firefox --mv3",
+    "zip:all": "pnpm zip:chrome && pnpm zip:edge && pnpm zip:firefox",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/generate-icons.mjs",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.8.3",
+    "wxt": "^0.21.5"
+  }
+}

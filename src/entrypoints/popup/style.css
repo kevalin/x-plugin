@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+
+    /* Raw light & dark palette primitives */
+    --xm-bg-0-light: #ffffff;
+    --xm-bg-0-dark: #0a0b0d;
+    --xm-bg-1-light: #f7f9f9;
+    --xm-bg-1-dark: #111317;
+    --xm-bg-2-light: rgba(15, 20, 25, 0.045);
+    --xm-bg-2-dark: rgba(255, 255, 255, 0.055);
+    --xm-bg-2-hover-light: rgba(15, 20, 25, 0.085);
+    --xm-bg-2-hover-dark: rgba(255, 255, 255, 0.095);
+    --xm-bg-seg-active-light: #ffffff;
+    --xm-bg-seg-active-dark: rgba(255, 255, 255, 0.13);
+
+    --xm-fg-primary-light: #0f1419;
+    --xm-fg-primary-dark: #e7e9ea;
+    --xm-fg-secondary-light: #4a5a66;
+    --xm-fg-secondary-dark: #a1aab3;
+    --xm-fg-tertiary-light: #5b6d7a;
+    --xm-fg-tertiary-dark: #848b94;
+
+    --xm-border-subtle-light: rgba(15, 20, 25, 0.08);
+    --xm-border-subtle-dark: rgba(255, 255, 255, 0.07);
+    --xm-border-default-light: rgba(15, 20, 25, 0.14);
+    --xm-border-default-dark: rgba(255, 255, 255, 0.12);
+
+    --xm-switch-off-light: rgba(15, 20, 25, 0.14);
+    --xm-switch-off-dark: rgba(255, 255, 255, 0.1);
+    --xm-switch-off-border-light: rgba(15, 20, 25, 0.16);
+    --xm-switch-off-border-dark: rgba(255, 255, 255, 0.14);
+    --xm-track-light: rgba(15, 20, 25, 0.14);
+    --xm-track-dark: rgba(255, 255, 255, 0.14);
+    --xm-thumb-bg-light: #ffffff;
+    --xm-thumb-bg-dark: #e7e9ea;
+    --xm-thumb-shadow-light: 0 1px 3px rgba(15, 20, 25, 0.22);
+    --xm-thumb-shadow-dark: 0 1px 4px rgba(0, 0, 0, 0.55);
+
+    --xm-accent: #1d9bf0;
+    --xm-accent-text-light: #0f74b8;
+    --xm-accent-text-dark: #1d9bf0;
+    --xm-accent-bg-light: rgba(29, 155, 240, 0.1);
+    --xm-accent-bg-dark: rgba(29, 155, 240, 0.14);
+    --xm-accent-bg-hover-light: rgba(29, 155, 240, 0.17);
+    --xm-accent-bg-hover-dark: rgba(29, 155, 240, 0.22);
+    --xm-accent-border-light: rgba(29, 155, 240, 0.28);
+    --xm-accent-border-dark: rgba(29, 155, 240, 0.32);
+
+    --xm-success-light: #047857;
+    --xm-success-dark: #00ba7c;
+
+    --xm-seg-shadow-light: 0 1px 2px rgba(15, 20, 25, 0.08);
+    --xm-seg-shadow-dark: none;
+
+    /* Default (light) + media-query fallback for browsers without light-dark() */
+    --xm-bg-0: var(--xm-bg-0-light);
+    --xm-bg-1: var(--xm-bg-1-light);
+    --xm-bg-2: var(--xm-bg-2-light);
+    --xm-bg-2-hover: var(--xm-bg-2-hover-light);
+    --xm-bg-seg-active: var(--xm-bg-seg-active-light);
+    --xm-fg-primary: var(--xm-fg-primary-light);
+    --xm-fg-secondary: var(--xm-fg-secondary-light);
+    --xm-fg-tertiary: var(--xm-fg-tertiary-light);
+    --xm-border-subtle: var(--xm-border-subtle-light);
+    --xm-border-default: var(--xm-border-default-light);
+    --xm-switch-off: var(--xm-switch-off-light);
+    --xm-switch-off-border: var(--xm-switch-off-border-light);
+    --xm-track: var(--xm-track-light);
+    --xm-thumb-bg: var(--xm-thumb-bg-light);
+    --xm-thumb-shadow: var(--xm-thumb-shadow-light);
+    --xm-accent-text: var(--xm-accent-text-light);
+    --xm-accent-bg: var(--xm-accent-bg-light);
+    --xm-accent-bg-hover: var(--xm-accent-bg-hover-light);
+    --xm-accent-border: var(--xm-accent-border-light);
+    --xm-success: var(--xm-success-light);
+    --xm-seg-shadow: var(--xm-seg-shadow-light);
+
+    @media (prefers-color-scheme: dark) {
+      --xm-bg-0: var(--xm-bg-0-dark);
+      --xm-bg-1: var(--xm-bg-1-dark);
+      --xm-bg-2: var(--xm-bg-2-dark);
+      --xm-bg-2-hover: var(--xm-bg-2-hover-dark);
+      --xm-bg-seg-active: var(--xm-bg-seg-active-dark);
+      --xm-fg-primary: var(--xm-fg-primary-dark);
+      --xm-fg-secondary: var(--xm-fg-secondary-dark);
+      --xm-fg-tertiary: var(--xm-fg-tertiary-dark);
+      --xm-border-subtle: var(--xm-border-subtle-dark);
+      --xm-border-default: var(--xm-border-default-dark);
+      --xm-switch-off: var(--xm-switch-off-dark);
+      --xm-switch-off-border: var(--xm-switch-off-border-dark);
+      --xm-track: var(--xm-track-dark);
+      --xm-thumb-bg: var(--xm-thumb-bg-dark);
+      --xm-thumb-shadow: var(--xm-thumb-shadow-dark);
+      --xm-accent-text: var(--xm-accent-text-dark);
+      --xm-accent-bg: var(--xm-accent-bg-dark);
+      --xm-accent-bg-hover: var(--xm-accent-bg-hover-dark);
+      --xm-accent-border: var(--xm-accent-border-dark);
+      --xm-success: var(--xm-success-dark);
+      --xm-seg-shadow: var(--xm-seg-shadow-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --xm-bg-0: light-dark(var(--xm-bg-0-light), var(--xm-bg-0-dark));
+      --xm-bg-1: light-dark(var(--xm-bg-1-light), var(--xm-bg-1-dark));
+      --xm-bg-2: light-dark(var(--xm-bg-2-light), var(--xm-bg-2-dark));
+      --xm-bg-2-hover: light-dark(var(--xm-bg-2-hover-light), var(--xm-bg-2-hover-dark));
+      --xm-bg-seg-active: light-dark(var(--xm-bg-seg-active-light), var(--xm-bg-seg-active-dark));
+      --xm-fg-primary: light-dark(var(--xm-fg-primary-light), var(--xm-fg-primary-dark));
+      --xm-fg-secondary: light-dark(var(--xm-fg-secondary-light), var(--xm-fg-secondary-dark));
+      --xm-fg-tertiary: light-dark(var(--xm-fg-tertiary-light), var(--xm-fg-tertiary-dark));
+      --xm-border-subtle: light-dark(var(--xm-border-subtle-light), var(--xm-border-subtle-dark));
+      --xm-border-default: light-dark(var(--xm-border-default-light), var(--xm-border-default-dark));
+      --xm-switch-off: light-dark(var(--xm-switch-off-light), var(--xm-switch-off-dark));
+      --xm-switch-off-border: light-dark(var(--xm-switch-off-border-light), var(--xm-switch-off-border-dark));
+      --xm-track: light-dark(var(--xm-track-light), var(--xm-track-dark));
+      --xm-thumb-bg: light-dark(var(--xm-thumb-bg-light), var(--xm-thumb-bg-dark));
+      --xm-accent-text: light-dark(var(--xm-accent-text-light), var(--xm-accent-text-dark));
+      --xm-accent-bg: light-dark(var(--xm-accent-bg-light), var(--xm-accent-bg-dark));
+      --xm-accent-bg-hover: light-dark(var(--xm-accent-bg-hover-light), var(--xm-accent-bg-hover-dark));
+      --xm-accent-border: light-dark(var(--xm-accent-border-light), var(--xm-accent-border-dark));
+      --xm-success: light-dark(var(--xm-success-light), var(--xm-success-dark));
+    }
+
+    accent-color: var(--xm-accent);
+  }
+
+  html,
+  body {
+    width: 320px;
+    margin: 0;
+    padding: 0;
+    background-color: var(--xm-bg-0);
+    color: var(--xm-fg-primary);
+    font-family: TwitterChirp, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--xm-accent-bg-hover);
+    color: var(--xm-fg-primary);
+  }
+}
+
+.xm-action-pill {
+  background-color: var(--xm-bg-2);
+  color: var(--xm-fg-secondary);
+  border-color: var(--xm-border-default);
+}
+
+.xm-action-pill:hover {
+  background-color: var(--xm-bg-2-hover);
+}
+
+.xm-action-pill[data-active="true"] {
+  background-color: var(--xm-accent-bg);
+  color: var(--xm-accent-text);
+  border-color: var(--xm-accent-border);
+}
+
+.xm-action-pill[data-active="true"]:hover {
+  background-color: var(--xm-accent-bg-hover);
+}
+
+.xm-seg-active-neutral {
+  background-color: var(--xm-bg-seg-active);
+  color: var(--xm-fg-primary);
+  box-shadow: var(--xm-seg-shadow);
+}
+
+.xm-seg-active-accent {
+  background-color: var(--xm-accent-bg);
+  color: var(--xm-accent-text);
+}
+
+.xm-secondary-btn {
+  background-color: var(--xm-bg-2);
+  border-color: var(--xm-border-subtle);
+  color: var(--xm-fg-primary);
+}
+
+.xm-secondary-btn:hover {
+  background-color: var(--xm-bg-2-hover);
+}
+
+/* Minimal range slider aligned with 4px grid */
+input[type="range"].xm-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--xm-track);
+  outline: none;
+}
+
+input[type="range"].xm-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--xm-thumb-bg);
+  border: 2px solid var(--xm-accent);
+  cursor: pointer;
+  box-shadow: var(--xm-thumb-shadow);
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+input[type="range"].xm-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+input[type="range"].xm-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.4);
+}
