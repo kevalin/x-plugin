@@ -1,6 +1,6 @@
 export const OBSIDIAN_CLIPPER_TEMPLATE = {
   schemaVersion: '0.1.0',
-  name: 'x-plugin Post',
+  name: 'X Post',
   behavior: 'create',
   noteNameFormat: '{{meta:name:xm-title|safe_name}}',
   path: 'Clippings/X',

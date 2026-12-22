@@ -66,7 +66,7 @@ pnpm zip:all  # generates Chrome, Edge & Firefox zip packages in .output/
 
 ![Minimal-theme Obsidian Bases tweet cards](docs/screenshots/obsidian-cards.png)
 
-1. Open **Obsidian Web Clipper** → **Settings** → **Templates** → **Import**, and import `obsidian/x-plugin-web-clipper.json` (or click **Clipper JSON** inside the `x-plugin` popup).
+1. Open **Obsidian Web Clipper** → **Settings** → **Templates** → **Import**, and import `obsidian/x-plugin-web-clipper.json` (or click **Clipper JSON** inside the `x-plugin` popup). Keep your general **Default** template at the top of the list and place **X Post** below it—when a page matches no trigger, Web Clipper falls back to the first template.
 2. Copy `obsidian/X-Bookmarks.base` into your vault (for example, `Bases/X-Bookmarks.base`).
 3. Optional Minimal-theme card styling: copy `obsidian/x-bookmarks-base.css` into `<YourVault>/.obsidian/snippets/` and enable `x-bookmarks-base` under **Settings → Appearance → CSS snippets**. The snippet scopes itself with `:has(.xm-tweet-card)`, so other Bases in your vault are unaffected.
 4. Open any tweet detail page on `x.com` and clip it with Web Clipper.

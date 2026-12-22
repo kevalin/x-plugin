@@ -66,7 +66,7 @@ pnpm zip:all  # 一次性打包 Chrome、Edge 和 Firefox 安装包到 .output/
 
 ![适配 Minimal 主题的 Obsidian Bases 推文卡片视图](docs/screenshots/obsidian-cards.png)
 
-1. 打开 **Obsidian Web Clipper** 设置，导入 `obsidian/x-plugin-web-clipper.json`（也可以直接点 Popup 底部的「复制 Clipper JSON」）。
+1. 打开 **Obsidian Web Clipper** 设置，导入 `obsidian/x-plugin-web-clipper.json`（也可以直接点 Popup 底部的「复制 Clipper JSON」）。记得把通用 **Default** 模板留在列表最顶部、把 **X Post** 放在下面——未命中任何触发规则的网页会默认回落到列表里的第一个模板。
 2. 把 `obsidian/X-Bookmarks.base` 放进你的 Obsidian 库（比如 `Bases/X-Bookmarks.base`）。
 3. 如果想使用适配 Minimal 主题的卡片样式，把 `obsidian/x-bookmarks-base.css` 复制到 `<你的库>/.obsidian/snippets/`，在「设置 → 外观 → CSS 代码片段」里打开 `x-bookmarks-base`。样式通过 `:has(.xm-tweet-card)` 限定作用域，不会影响库里的其他 Base。
 4. 在 `x.com` 打开任意推文详情页，用 Web Clipper 剪藏即可。
