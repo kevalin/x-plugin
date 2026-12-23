@@ -198,23 +198,38 @@ function removeInjectedUI(article: HTMLElement): void {
     .forEach((n) => n.remove());
   delete article.dataset.xmRenderedId;
   delete article.dataset.xmRenderedSig;
+  delete article.dataset.xmDlPending;
 }
 
 /**
  * Finds the exact container and insertion sibling for the video download icon so it sits
- * immediately to the left of the Grok button (or left of Bookmark if Grok is absent),
+ * immediately to the left of the Grok button (or left of Bookmark / Share if Grok is absent),
  * matching the exact right-cluster flex alignment of X's native icons.
  */
 function findRightClusterAnchor(
   group: HTMLElement,
-): { container: HTMLElement; beforeNode: HTMLElement; refBtn: HTMLElement } | null {
-  const bookmarkBtn = group.querySelector<HTMLElement>(
-    '[data-testid="bookmark"], [data-testid="removeBookmark"]',
-  );
-  if (!bookmarkBtn) return null;
+): { container: HTMLElement; beforeNode: HTMLElement; refBtn: HTMLElement; hasGrok: boolean } | null {
+  const isStandardActionSlot = (el: Element): boolean => {
+    if (el.classList.contains('xm-bar-item') || el.classList.contains('xm-dl-item')) return true;
+    return Boolean(
+      el.querySelector(
+        '[data-testid="reply"], [data-testid="retweet"], [data-testid="unretweet"], [data-testid="like"], [data-testid="unlike"], a[href*="/analytics"]',
+      ),
+    );
+  };
 
-  // Locate the lowest ancestor of bookmarkBtn (within group) that holds multiple buttons/slots
-  let slot: HTMLElement = bookmarkBtn;
+  // Prefer Bookmark button; fall back to Share button (handles lazy Timeline hydration)
+  const shareBtn = Array.from(group.querySelectorAll<HTMLElement>('button')).find((btn) =>
+    /share|分享/i.test(btn.getAttribute('aria-label') ?? ''),
+  );
+  const anchorBtn =
+    group.querySelector<HTMLElement>('[data-testid="bookmark"], [data-testid="removeBookmark"]') ??
+    shareBtn ??
+    null;
+  if (!anchorBtn) return null;
+
+  // Locate the lowest ancestor of anchorBtn (within group) that holds multiple buttons/slots
+  let slot: HTMLElement = anchorBtn;
   while (slot.parentElement && slot.parentElement !== group) {
     const parent = slot.parentElement;
     const siblingButtons = parent.querySelectorAll('button, a[role="link"]').length;
@@ -227,29 +242,23 @@ function findRightClusterAnchor(
   const container = slot.parentElement;
   if (!container) return null;
 
-  const isStandardActionSlot = (el: Element): boolean => {
-    if (el.classList.contains('xm-bar-item') || el.classList.contains('xm-dl-item')) return true;
-    return Boolean(
-      el.querySelector(
-        '[data-testid="reply"], [data-testid="retweet"], [data-testid="unretweet"], [data-testid="like"], [data-testid="unlike"], a[href*="/analytics"]',
-      ),
-    );
-  };
-
-  // If there is an icon-only Grok button directly before Bookmark, place Download to its left
+  // Walk left past Bookmark if we anchored on Share, then check for icon-only Grok button
   let beforeNode: HTMLElement = slot;
-  let refBtn: HTMLElement = bookmarkBtn;
+  let refBtn: HTMLElement = anchorBtn;
+  let hasGrok = false;
   const prev = slot.previousElementSibling;
   if (prev instanceof HTMLElement && !isStandardActionSlot(prev)) {
     const prevBtn = prev.querySelector<HTMLElement>('button, a[role="link"]');
+    const aria = prevBtn?.getAttribute('aria-label') ?? '';
     const hasText = (prevBtn?.textContent ?? '').trim().length > 0;
     if (prevBtn && !hasText) {
       beforeNode = prev;
       refBtn = prevBtn;
+      hasGrok = /grok/i.test(aria);
     }
   }
 
-  return { container, beforeNode, refBtn };
+  return { container, beforeNode, refBtn, hasGrok };
 }
 
 /**
@@ -550,7 +559,8 @@ export function renderArticleOverlay(
     }
   }
 
-  // 3. Video Download icon placed immediately left of Grok (or left of Bookmark if Grok is absent)
+  // 3. Video Download icon placed immediately left of Grok (or left of Bookmark/Share if Grok is absent)
+  let dlNeedsRetry = false;
   if (showVideoDlNow) {
     const group = article.querySelector<HTMLElement>('div[role="group"]');
     const rightAnchor = group ? findRightClusterAnchor(group) : null;
@@ -644,9 +654,20 @@ export function renderArticleOverlay(
 
       dlWrap.appendChild(dlBtn);
       rightAnchor.container.insertBefore(dlWrap, rightAnchor.beforeNode);
+      // If Bookmark hasn't hydrated yet on Timeline, retry once it mounts so Download sits left of Grok
+      if (!group.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]')) {
+        dlNeedsRetry = true;
+      }
+    } else {
+      dlNeedsRetry = true;
     }
   }
 
   article.dataset.xmRenderedId = tweet.id;
-  article.dataset.xmRenderedSig = renderSig;
+  if (dlNeedsRetry) {
+    article.dataset.xmDlPending = '1';
+  } else {
+    delete article.dataset.xmDlPending;
+    article.dataset.xmRenderedSig = renderSig;
+  }
 }

@@ -231,6 +231,14 @@ export default defineContentScript({
         for (const mutation of mutations) {
           for (const node of mutation.addedNodes) {
             if (!(node instanceof HTMLElement)) continue;
+            if (
+              node.classList.contains('xm-bar-item') ||
+              node.classList.contains('xm-dl-item') ||
+              node.classList.contains('xm-mutual-badge') ||
+              node.classList.contains('xm-viral-pill')
+            ) {
+              continue;
+            }
             if (node.matches('article[data-testid="tweet"]')) {
               pendingArticles.add(node);
               found = true;
@@ -239,6 +247,14 @@ export default defineContentScript({
               if (nested.length > 0) {
                 for (const art of nested) pendingArticles.add(art);
                 found = true;
+              } else {
+                const pendingParent = node.closest<HTMLElement>(
+                  'article[data-testid="tweet"][data-xm-dl-pending="1"]',
+                );
+                if (pendingParent) {
+                  pendingArticles.add(pendingParent);
+                  found = true;
+                }
               }
             }
           }

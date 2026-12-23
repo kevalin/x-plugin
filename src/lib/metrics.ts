@@ -66,6 +66,7 @@ export function formatPercent(value: number): string {
 export function formatRatio(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0x';
   if (value < 10) return `${value.toFixed(1)}x`;
+  if (value >= 1000) return `${formatCompactNumber(value, 'en')}x`;
   return `${Math.round(value)}x`;
 }
 
