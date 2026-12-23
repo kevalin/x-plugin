@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { getMessages, resolveLocale, type LanguagePreference } from '@/lib/i18n';
+import { formatCompactNumber } from '@/lib/metrics';
 import {
   OBSIDIAN_BASE_YAML,
   OBSIDIAN_CLIPPER_TEMPLATE_JSON,
@@ -152,7 +153,7 @@ export default function App() {
           </div>
           <p className="text-[11px] leading-[15px] text-[var(--xm-fg-tertiary)] mt-0.5 m-0">
             {stats.tweetsCaptured > 0
-              ? t.popupTweetsIndexed(stats.tweetsCaptured.toLocaleString('en-US'))
+              ? t.popupTweetsIndexed(formatCompactNumber(stats.tweetsCaptured, locale))
               : t.popupWaitingTimeline}
           </p>
         </div>
@@ -198,6 +199,12 @@ export default function App() {
             checked={settings.showHovercard}
             disabled={!settings.enabled}
             onChange={(v) => void updateSetting('showHovercard', v)}
+          />
+          <SwitchRow
+            label={t.popupVideoDownloadTitle}
+            checked={settings.showVideoDownload}
+            disabled={!settings.enabled}
+            onChange={(v) => void updateSetting('showVideoDownload', v)}
           />
         </section>
 

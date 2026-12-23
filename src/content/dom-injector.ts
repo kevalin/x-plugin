@@ -5,14 +5,31 @@ import {
   formatPercent,
   formatRatio,
 } from '@/lib/metrics';
-import type { ComputedMetrics, TweetRecord, UserSettings } from '@/lib/types';
+import {
+  XPLUGIN_DOWNLOAD_VIDEO_MSG,
+  type ComputedMetrics,
+  type DownloadVideoRequest,
+  type DownloadVideoResponse,
+  type TweetRecord,
+  type TweetVideoMedia,
+  type UserSettings,
+  type ViewSnapshot,
+} from '@/lib/types';
 import { HOVERCARD_ID, TelemetryHovercard } from './hovercard';
+import type { VideoPickerMenu } from './video-menu';
 
 const STATUS_LINK_RE = /\/status\/(\d+)/;
 
 /**
  * Exact native X 4-bar analytics/views SVG path (24x24, rendered at 18.75px).
  */
+function wrapIconWithHalo(svg: SVGSVGElement): HTMLSpanElement {
+  const wrap = document.createElement('span');
+  wrap.className = 'xm-icon-wrap';
+  wrap.appendChild(svg);
+  return wrap;
+}
+
 function createNativeXViewsSvg(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -50,6 +67,66 @@ function createNativeXVelocitySvg(): SVGSVGElement {
   arrow.setAttribute('d', 'M14.75 7.25H20.25V12.75');
   svg.append(line, arrow);
   return svg;
+}
+
+function createNativeXDownloadSvg(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('xm-bar-icon', 'xm-bar-icon--fill');
+
+  // Mirrors X's native Share icon geometry (arrow down into tray)
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute(
+    'd',
+    'M12 16.5l-5.7-5.7 1.41-1.42L11 12.67V3h2v9.67l3.3-3.3 1.41 1.42L12 16.5zM4 14v5c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-5h-2v5H6v-5H4z',
+  );
+  svg.appendChild(path);
+  return svg;
+}
+
+function createCheckSvg(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.25');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('xm-bar-icon');
+
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
+  svg.appendChild(path);
+  return svg;
+}
+
+function buildVideoFilename(tweet: TweetRecord, video: TweetVideoMedia, index: number): string {
+  const handle = (tweet.author.screenName || 'x').replace(/[^A-Za-z0-9_]/g, '');
+  const suffix = tweet.videos.length > 1 ? `-${index + 1}` : '';
+  const kindTag = video.kind === 'animated_gif' ? '-gif' : '';
+  return `${handle}-${tweet.id}${suffix}${kindTag}.mp4`;
+}
+
+async function triggerVideoDownload(
+  tweet: TweetRecord,
+  video: TweetVideoMedia,
+  index: number,
+): Promise<boolean> {
+  const req: DownloadVideoRequest = {
+    type: XPLUGIN_DOWNLOAD_VIDEO_MSG,
+    url: video.url,
+    filename: buildVideoFilename(tweet, video, index),
+  };
+  try {
+    const res = (await browser.runtime.sendMessage(req)) as DownloadVideoResponse | undefined;
+    return Boolean(res?.ok);
+  } catch {
+    return false;
+  }
 }
 
 export function extractTweetIdFromArticle(article: HTMLElement): string | null {
@@ -115,10 +192,64 @@ function applyObsidianDataHooks(
 
 function removeInjectedUI(article: HTMLElement): void {
   article
-    .querySelectorAll('.xm-bar-item, .xm-action-slot, .xm-header-metrics, .xm-mutual-badge, .xm-viral-pill')
+    .querySelectorAll(
+      '.xm-bar-item, .xm-dl-item, .xm-action-slot, .xm-header-metrics, .xm-mutual-badge, .xm-viral-pill',
+    )
     .forEach((n) => n.remove());
   delete article.dataset.xmRenderedId;
   delete article.dataset.xmRenderedSig;
+}
+
+/**
+ * Finds the exact container and insertion sibling for the video download icon so it sits
+ * immediately to the left of the Grok button (or left of Bookmark if Grok is absent),
+ * matching the exact right-cluster flex alignment of X's native icons.
+ */
+function findRightClusterAnchor(
+  group: HTMLElement,
+): { container: HTMLElement; beforeNode: HTMLElement; refBtn: HTMLElement } | null {
+  const bookmarkBtn = group.querySelector<HTMLElement>(
+    '[data-testid="bookmark"], [data-testid="removeBookmark"]',
+  );
+  if (!bookmarkBtn) return null;
+
+  // Locate the lowest ancestor of bookmarkBtn (within group) that holds multiple buttons/slots
+  let slot: HTMLElement = bookmarkBtn;
+  while (slot.parentElement && slot.parentElement !== group) {
+    const parent = slot.parentElement;
+    const siblingButtons = parent.querySelectorAll('button, a[role="link"]').length;
+    if (siblingButtons > 1 && parent.children.length >= 2) {
+      break;
+    }
+    slot = parent;
+  }
+
+  const container = slot.parentElement;
+  if (!container) return null;
+
+  const isStandardActionSlot = (el: Element): boolean => {
+    if (el.classList.contains('xm-bar-item') || el.classList.contains('xm-dl-item')) return true;
+    return Boolean(
+      el.querySelector(
+        '[data-testid="reply"], [data-testid="retweet"], [data-testid="unretweet"], [data-testid="like"], [data-testid="unlike"], a[href*="/analytics"]',
+      ),
+    );
+  };
+
+  // If there is an icon-only Grok button directly before Bookmark, place Download to its left
+  let beforeNode: HTMLElement = slot;
+  let refBtn: HTMLElement = bookmarkBtn;
+  const prev = slot.previousElementSibling;
+  if (prev instanceof HTMLElement && !isStandardActionSlot(prev)) {
+    const prevBtn = prev.querySelector<HTMLElement>('button, a[role="link"]');
+    const hasText = (prevBtn?.textContent ?? '').trim().length > 0;
+    if (prevBtn && !hasText) {
+      beforeNode = prev;
+      refBtn = prevBtn;
+    }
+  }
+
+  return { container, beforeNode, refBtn };
 }
 
 /**
@@ -261,7 +392,9 @@ export function renderArticleOverlay(
   tweet: TweetRecord,
   settings: UserSettings,
   hovercard: TelemetryHovercard,
+  videoMenu: VideoPickerMenu,
   getTweetById: (id: string) => TweetRecord | undefined,
+  getPrevSnapshot: (id: string) => ViewSnapshot | undefined,
 ): void {
   if (!settings.enabled) {
     removeInjectedUI(article);
@@ -271,7 +404,8 @@ export function renderArticleOverlay(
 
   const locale = resolveLocale(settings.language);
   const t = getMessages(locale);
-  const metrics = computeMetrics(tweet, settings.scoringMode);
+  const prevSnapshot = getPrevSnapshot(tweet.id);
+  const metrics = computeMetrics(tweet, settings.scoringMode, Date.now(), prevSnapshot);
 
   applyObsidianDataHooks(article, tweet, metrics, settings.obsidianHooks);
 
@@ -280,6 +414,8 @@ export function renderArticleOverlay(
     tweet.views !== null &&
     tweet.views >= 500 &&
     metrics.viralScore >= settings.viralThreshold;
+
+  const showVideoDlNow = settings.showVideoDownload && tweet.videos.length > 0;
 
   const renderSig = [
     tweet.id,
@@ -292,6 +428,8 @@ export function renderArticleOverlay(
     settings.showViews ? '1' : '0',
     settings.showVelocity ? '1' : '0',
     settings.showMutual && metrics.isMutual ? '1' : '0',
+    showVideoDlNow ? tweet.videos.length : '0',
+    prevSnapshot ? prevSnapshot.views : '0',
   ].join('|');
 
   if (article.dataset.xmRenderedSig === renderSig) {
@@ -302,7 +440,10 @@ export function renderArticleOverlay(
 
   const getLatest = () => {
     const latest = getTweetById(tweet.id) ?? tweet;
-    return { tweet: latest, metrics: computeMetrics(latest, settings.scoringMode) };
+    return {
+      tweet: latest,
+      metrics: computeMetrics(latest, settings.scoringMode, Date.now(), getPrevSnapshot(latest.id)),
+    };
   };
   const getLocale = () => resolveLocale(settings.language);
 
@@ -359,13 +500,14 @@ export function renderArticleOverlay(
         const viewsBtn = document.createElement('button');
         viewsBtn.type = 'button';
         viewsBtn.className = 'xm-bar-btn xm-views-trigger';
-        viewsBtn.setAttribute('aria-label', t.viewsAria(tweet.views.toLocaleString('en-US')));
+        const viewsText = formatCompactNumber(tweet.views, locale);
+        viewsBtn.setAttribute('aria-label', t.viewsAria(viewsText));
 
         const countSpan = document.createElement('span');
         countSpan.className = 'xm-bar-count';
-        countSpan.textContent = formatCompactNumber(tweet.views, locale);
+        countSpan.textContent = viewsText;
 
-        viewsBtn.append(createNativeXViewsSvg(), countSpan);
+        viewsBtn.append(wrapIconWithHalo(createNativeXViewsSvg()), countSpan);
         bindHovercardEvents(viewsBtn, hovercard, getLatest, getLocale, () => settings.showHovercard);
         item.appendChild(viewsBtn);
         newItems.push(item);
@@ -386,7 +528,7 @@ export function renderArticleOverlay(
         countSpan.className = 'xm-bar-count';
         countSpan.textContent = velocityText;
 
-        velocityBtn.append(createNativeXVelocitySvg(), countSpan);
+        velocityBtn.append(wrapIconWithHalo(createNativeXVelocitySvg()), countSpan);
         bindHovercardEvents(
           velocityBtn,
           hovercard,
@@ -405,6 +547,103 @@ export function renderArticleOverlay(
           barAnchor.group.append(...newItems);
         }
       }
+    }
+  }
+
+  // 3. Video Download icon placed immediately left of Grok (or left of Bookmark if Grok is absent)
+  if (showVideoDlNow) {
+    const group = article.querySelector<HTMLElement>('div[role="group"]');
+    const rightAnchor = group ? findRightClusterAnchor(group) : null;
+    if (group && rightAnchor) {
+      const nativeStyle = sampleNativeActionStyle(group);
+      const refSvg = rightAnchor.refBtn.querySelector<SVGSVGElement>('svg');
+      const refSvgRect = refSvg?.getBoundingClientRect();
+      const refBtnStyle = getComputedStyle(rightAnchor.refBtn);
+      const refSlotStyle = getComputedStyle(rightAnchor.beforeNode);
+
+      const dlWrap = document.createElement('div');
+      dlWrap.className = 'xm-dl-item';
+      applyNativeActionStyle(dlWrap, nativeStyle);
+      if (refSvgRect && refSvgRect.width > 12) {
+        dlWrap.style.setProperty('--xm-icon-bar', `${refSvgRect.width}px`);
+      }
+      dlWrap.style.setProperty('--xm-bar-fg', getComputedStyle(refSvg ?? rightAnchor.refBtn).color);
+      dlWrap.style.marginRight = refSlotStyle.marginRight;
+
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'xm-dl-btn';
+      dlBtn.style.minHeight = refBtnStyle.height;
+      dlBtn.style.minWidth = refSvgRect && refSvgRect.width > 12 ? `${refSvgRect.width}px` : '18.75px';
+      const aria =
+        tweet.videos.length > 1
+          ? t.downloadVideoMultiAria(tweet.videos.length)
+          : t.downloadVideoAria;
+      dlBtn.setAttribute('aria-label', aria);
+      dlBtn.title = aria;
+      dlBtn.appendChild(wrapIconWithHalo(createNativeXDownloadSvg()));
+
+      let feedbackTimer: number | null = null;
+      const flashState = (state: 'done' | 'error') => {
+        if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
+        dlBtn.dataset.state = state;
+        dlBtn.title = state === 'done' ? t.downloadStarted : t.downloadFailed;
+        dlBtn.replaceChildren(
+          wrapIconWithHalo(state === 'done' ? createCheckSvg() : createNativeXDownloadSvg()),
+        );
+        feedbackTimer = window.setTimeout(() => {
+          delete dlBtn.dataset.state;
+          dlBtn.title = aria;
+          dlBtn.replaceChildren(wrapIconWithHalo(createNativeXDownloadSvg()));
+          feedbackTimer = null;
+        }, 1600);
+      };
+
+      const runDownload = async (video: TweetVideoMedia, idx: number) => {
+        dlBtn.dataset.state = 'busy';
+        const ok = await triggerVideoDownload(tweet, video, idx);
+        flashState(ok ? 'done' : 'error');
+      };
+
+      dlBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (tweet.videos.length === 1) {
+          const single = tweet.videos[0];
+          if (!single) return;
+          videoMenu.hide();
+          void runDownload(single, 0);
+          return;
+        }
+        if (videoMenu.isOpenFor(dlBtn)) {
+          videoMenu.hide();
+          return;
+        }
+        videoMenu.show(
+          dlBtn,
+          tweet.videos,
+          resolveLocale(settings.language),
+          (video, idx) => {
+            void runDownload(video, idx);
+          },
+          () => {
+            dlBtn.dataset.state = 'busy';
+            void (async () => {
+              let allOk = true;
+              for (let i = 0; i < tweet.videos.length; i++) {
+                const video = tweet.videos[i];
+                if (!video) continue;
+                const ok = await triggerVideoDownload(tweet, video, i);
+                if (!ok) allOk = false;
+              }
+              flashState(allOk ? 'done' : 'error');
+            })();
+          },
+        );
+      });
+
+      dlWrap.appendChild(dlBtn);
+      rightAnchor.container.insertBefore(dlWrap, rightAnchor.beforeNode);
     }
   }
 

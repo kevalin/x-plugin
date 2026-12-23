@@ -1,4 +1,4 @@
-import type { AuthorProfile, TweetRecord } from './types';
+import type { AuthorProfile, TweetRecord, TweetVideoMedia } from './types';
 
 type UnknownObj = Record<string, unknown>;
 
@@ -110,6 +110,69 @@ function parseAuthor(userNode: UnknownObj | null): AuthorProfile {
   };
 }
 
+/**
+ * Extracts direct MP4 video / animated_gif variants from legacy.extended_entities.media.
+ * Skips HLS-only (.m3u8) streams because they cannot be saved cleanly without an external muxer.
+ */
+function parseTweetVideos(node: UnknownObj, legacy: UnknownObj | null): TweetVideoMedia[] {
+  const extended = asObj(legacy?.extended_entities) ?? asObj(node.extended_entities);
+  const mediaList = extended?.media;
+  if (!Array.isArray(mediaList) || mediaList.length === 0) return [];
+
+  const seen = new Set<string>();
+  const videos: TweetVideoMedia[] = [];
+
+  for (const item of mediaList) {
+    const media = asObj(item);
+    if (!media) continue;
+    const type = asStr(media.type);
+    if (type !== 'video' && type !== 'animated_gif') continue;
+
+    const videoInfo = asObj(media.video_info);
+    const variants = videoInfo?.variants;
+    if (!Array.isArray(variants) || variants.length === 0) continue;
+
+    let bestUrl: string | null = null;
+    let bestBitrate = -1;
+
+    for (const v of variants) {
+      const variant = asObj(v);
+      if (!variant) continue;
+      if (asStr(variant.content_type) !== 'video/mp4') continue;
+      const url = asStr(variant.url);
+      if (!url || !url.startsWith('https://')) continue;
+      const bitrate = asNum(variant.bitrate, 0);
+      if (bitrate > bestBitrate) {
+        bestBitrate = bitrate;
+        bestUrl = url;
+      }
+    }
+
+    if (!bestUrl) continue;
+    const id = asStr(media.id_str) ?? bestUrl;
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    const origInfo = asObj(media.original_info);
+    const width = origInfo?.width !== undefined ? asNum(origInfo.width, 0) : 0;
+    const height = origInfo?.height !== undefined ? asNum(origInfo.height, 0) : 0;
+    const durationMs =
+      videoInfo?.duration_millis !== undefined ? asNum(videoInfo.duration_millis, 0) : 0;
+
+    videos.push({
+      id,
+      kind: type,
+      url: bestUrl,
+      ...(width > 0 ? { width } : {}),
+      ...(height > 0 ? { height } : {}),
+      ...(bestBitrate >= 0 ? { bitrate: bestBitrate } : {}),
+      ...(durationMs > 0 ? { durationMs } : {}),
+    });
+  }
+
+  return videos;
+}
+
 function parseSingleTweetNode(rawNode: UnknownObj, nowMs: number): TweetRecord | null {
   let node: UnknownObj | null = rawNode;
   if (node.__typename === 'TweetWithVisibilityResults') {
@@ -135,6 +198,19 @@ function parseSingleTweetNode(rawNode: UnknownObj, nowMs: number): TweetRecord |
   const noteTweet = asObj(asObj(asObj(node.note_tweet)?.note_tweet_results)?.result);
   const fullText = asStr(noteTweet?.text) ?? asStr(legacy?.full_text) ?? '';
 
+  // Prefer the tweet's own MP4 videos; if it has none and quotes a video tweet, surface those
+  let videos = parseTweetVideos(node, legacy);
+  if (videos.length === 0) {
+    const rawQuoted = asObj(asObj(node.quoted_status_result)?.result);
+    const quotedNode =
+      rawQuoted?.__typename === 'TweetWithVisibilityResults'
+        ? asObj(rawQuoted.tweet)
+        : rawQuoted;
+    if (quotedNode) {
+      videos = parseTweetVideos(quotedNode, asObj(quotedNode.legacy));
+    }
+  }
+
   return {
     id: restId,
     createdAt: asStr(legacy?.created_at) ?? null,
@@ -146,6 +222,7 @@ function parseSingleTweetNode(rawNode: UnknownObj, nowMs: number): TweetRecord |
     replies: asNum(legacy?.reply_count),
     bookmarks: asNum(legacy?.bookmark_count),
     quotes: asNum(legacy?.quote_count),
+    videos,
     author,
     capturedAt: nowMs,
   };
@@ -184,9 +261,20 @@ export function extractTweetsFromGraphQL(payload: unknown): TweetRecord[] {
       const parsed = parseSingleTweetNode(obj, nowMs);
       if (parsed) {
         const existing = map.get(parsed.id);
-        // Prefer the record that has view counts populated
-        if (!existing || (existing.views === null && parsed.views !== null)) {
+        // Prefer the record that has view counts and video metadata populated
+        if (!existing) {
           map.set(parsed.id, parsed);
+        } else {
+          const mergedViews = existing.views === null && parsed.views !== null;
+          const mergedVideos = existing.videos.length === 0 && parsed.videos.length > 0;
+          if (mergedViews || mergedVideos) {
+            map.set(parsed.id, {
+              ...parsed,
+              views: parsed.views ?? existing.views,
+              viewsState: parsed.viewsState ?? existing.viewsState,
+              videos: parsed.videos.length > 0 ? parsed.videos : existing.videos,
+            });
+          }
         }
       }
     }

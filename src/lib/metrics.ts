@@ -4,9 +4,12 @@ import type {
   AuthorQualityAssessment,
   AuthorSignalCode,
   ComputedMetrics,
+  ProjectionConfidence,
   QualityGrade,
   ScoringMode,
   TweetRecord,
+  ViewsProjection,
+  ViewSnapshot,
   ViralTier,
 } from './types';
 
@@ -15,16 +18,22 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * Matches X's native compact number formatting:
- * - en: 999 -> "999", 1,234 -> "1.2K", 67,361 -> "67.3K", 1,500,000 -> "1.5M"
- * - zh: 9,999 -> "9,999", 12,345 -> "1.2万", 67,361 -> "6.7万", 120,000,000 -> "1.2亿"
+ * Unified compact number formatting across action bar, hovercard, and popup:
+ * - 0–999: raw integer (e.g. "999")
+ * - 1,000–9,999: compact K in BOTH locales (e.g. "1K", "2.7K") to keep UI tight
+ * - en >= 10,000: "12.3K", "334K", "1.5M", "1.2B"
+ * - zh >= 10,000: "1.2万", "33.4万", "1.2亿"
  */
 export function formatCompactNumber(value: number, locale: ResolvedLocale = 'en'): string {
   if (!Number.isFinite(value) || value < 0) return '0';
   const rounded = Math.round(value);
 
+  if (rounded < 1000) return String(rounded);
+  if (rounded < 10_000) {
+    return `${(rounded / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  }
+
   if (locale === 'zh') {
-    if (rounded < 10_000) return rounded.toLocaleString('en-US');
     if (rounded < 100_000_000) {
       const wan = rounded / 10_000;
       return `${wan < 1000 ? wan.toFixed(1).replace(/\.0$/, '') : Math.round(wan)}万`;
@@ -32,13 +41,19 @@ export function formatCompactNumber(value: number, locale: ResolvedLocale = 'en'
     return `${(rounded / 100_000_000).toFixed(1).replace(/\.0$/, '')}亿`;
   }
 
-  if (rounded < 1000) return String(rounded);
-  if (rounded < 10_000) return `${(rounded / 1000).toFixed(1).replace(/\.0$/, '')}K`;
   if (rounded < 1_000_000) {
     return `${(rounded / 1000).toFixed(rounded < 100_000 ? 1 : 0).replace(/\.0$/, '')}K`;
   }
   if (rounded < 1_000_000_000) return `${(rounded / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
   return `${(rounded / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}B`;
+}
+
+export function formatDurationMs(durationMs?: number): string | null {
+  if (!durationMs || !Number.isFinite(durationMs) || durationMs <= 0) return null;
+  const totalSec = Math.max(1, Math.round(durationMs / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
 export function formatPercent(value: number): string {
@@ -143,10 +158,105 @@ export function assessAuthorQuality(author: AuthorProfile, nowMs = Date.now()): 
   };
 }
 
+const PROJECTION_HORIZON_HOURS = 48;
+
+/**
+ * Estimates a realistic 48h cumulative views RANGE anchored to X's 48h For-You cutoff window.
+ * Uses a power-law cumulative curve C(t) = (t / 48)^alpha where higher engagement momentum
+ * corresponds to a longer algorithmic distribution tail (higher alpha).
+ *
+ * When a previous in-session snapshot exists (>= 2 min older), blends in the measured
+ * Δviews/Δt slope and bumps confidence.
+ */
+export function computeViewsProjection(
+  views: number,
+  ageHours: number,
+  viralScore: number,
+  prevSnapshot: ViewSnapshot | undefined,
+  nowMs: number,
+): ViewsProjection {
+  if (views < 100 || ageHours < 0.5) {
+    return {
+      status: 'insufficient',
+      horizonHours: PROJECTION_HORIZON_HOURS,
+      low: views,
+      high: views,
+      confidence: 'low',
+      measuredSlope: false,
+    };
+  }
+
+  if (ageHours >= PROJECTION_HORIZON_HOURS) {
+    return {
+      status: 'window_passed',
+      horizonHours: PROJECTION_HORIZON_HOURS,
+      low: views,
+      high: views,
+      confidence: 'high',
+      measuredSlope: false,
+    };
+  }
+
+  const ratio = ageHours / PROJECTION_HORIZON_HOURS;
+  const momentum = clamp((viralScore - 35) / 55, 0, 1);
+
+  // Empirical cumulative-fraction exponents anchored at 48h
+  const alphaLow = 0.24 + 0.16 * momentum;
+  const alphaHigh = 0.36 + 0.24 * momentum;
+
+  const capMult = Math.min(18, 2 + (PROJECTION_HORIZON_HOURS - ageHours) * 0.35);
+  let projLow = Math.min(views * capMult, views / Math.pow(ratio, alphaLow));
+  let projHigh = Math.min(views * capMult * 1.35, views / Math.pow(ratio, alphaHigh));
+
+  // Optional real-time slope blending when the user sees the same post a second time
+  let measuredSlope = false;
+  if (prevSnapshot && nowMs > prevSnapshot.ts) {
+    const dtHours = (nowMs - prevSnapshot.ts) / (1000 * 60 * 60);
+    const dv = views - prevSnapshot.views;
+    if (dtHours >= 1 / 30 && dv >= 0) {
+      measuredSlope = true;
+      const instRate = dv / dtHours;
+      const remaining = PROJECTION_HORIZON_HOURS - ageHours;
+      // Exponentially decaying remaining gain integrated over remaining window
+      const decayLow = 0.32 - 0.12 * momentum; // faster decay
+      const decayHigh = 0.16 - 0.06 * momentum; // slower decay
+      const gainLow = (instRate / decayLow) * (1 - Math.exp(-decayLow * remaining));
+      const gainHigh = (instRate / decayHigh) * (1 - Math.exp(-decayHigh * remaining));
+
+      const slopeLow = Math.min(views * capMult, views + gainLow);
+      const slopeHigh = Math.min(views * capMult * 1.35, views + gainHigh);
+
+      // Blend 55% live measured slope + 45% structural power-law baseline
+      projLow = slopeLow * 0.55 + projLow * 0.45;
+      projHigh = slopeHigh * 0.55 + projHigh * 0.45;
+    }
+  }
+
+  let confidence: ProjectionConfidence = 'low';
+  if (ageHours >= 18 || (ageHours >= 6 && measuredSlope)) {
+    confidence = 'high';
+  } else if (ageHours >= 4 || (ageHours >= 1.5 && measuredSlope)) {
+    confidence = 'medium';
+  }
+
+  const low = Math.max(Math.round(views), Math.round(projLow));
+  const high = Math.max(low, Math.round(projHigh));
+
+  return {
+    status: 'active',
+    horizonHours: PROJECTION_HORIZON_HOURS,
+    low,
+    high,
+    confidence,
+    measuredSlope,
+  };
+}
+
 export function computeMetrics(
   tweet: TweetRecord,
   scoringMode: ScoringMode = 'curated',
   nowMs = Date.now(),
+  prevSnapshot?: ViewSnapshot,
 ): ComputedMetrics {
   const views = tweet.views ?? 0;
   const createdMs = parseTwitterDateMs(tweet.createdAt);
@@ -227,6 +337,7 @@ export function computeMetrics(
     viewsPerHour,
     ageHours,
     isMutual: Boolean(tweet.author.isFollowing && tweet.author.isFollowedBy),
+    projection: computeViewsProjection(views, ageHours, viralScore, prevSnapshot, nowMs),
     authorQuality: assessAuthorQuality(tweet.author, nowMs),
   };
 }

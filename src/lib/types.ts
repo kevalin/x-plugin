@@ -16,6 +16,16 @@ export interface AuthorProfile {
   bio: string;
 }
 
+export interface TweetVideoMedia {
+  id: string;
+  kind: 'video' | 'animated_gif';
+  url: string;
+  width?: number;
+  height?: number;
+  bitrate?: number;
+  durationMs?: number;
+}
+
 export interface TweetRecord {
   id: string;
   createdAt: string | null;
@@ -27,8 +37,26 @@ export interface TweetRecord {
   replies: number;
   bookmarks: number;
   quotes: number;
+  videos: TweetVideoMedia[];
   author: AuthorProfile;
   capturedAt: number;
+}
+
+export type ProjectionStatus = 'insufficient' | 'active' | 'window_passed';
+export type ProjectionConfidence = 'low' | 'medium' | 'high';
+
+export interface ViewsProjection {
+  status: ProjectionStatus;
+  horizonHours: number;
+  low: number;
+  high: number;
+  confidence: ProjectionConfidence;
+  measuredSlope: boolean;
+}
+
+export interface ViewSnapshot {
+  views: number;
+  ts: number;
 }
 
 export type ViralTier = 'none' | 'notable' | 'hot' | 'breakout';
@@ -64,6 +92,7 @@ export interface ComputedMetrics {
   viewsPerHour: number;
   ageHours: number;
   isMutual: boolean;
+  projection: ViewsProjection;
   authorQuality: AuthorQualityAssessment;
 }
 
@@ -76,6 +105,7 @@ export interface UserSettings {
   showViral: boolean;
   showMutual: boolean;
   showHovercard: boolean;
+  showVideoDownload: boolean;
   obsidianHooks: boolean;
   viralThreshold: number; // 0-100 minimum score to display inline viral badge
 }
@@ -89,11 +119,25 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showViral: true,
   showMutual: true,
   showHovercard: true,
+  showVideoDownload: true,
   obsidianHooks: true,
   viralThreshold: 55,
 };
 
 export const XPLUGIN_MSG_CHANNEL = '__X_PLUGIN_GRAPHQL_V1__';
+export const XPLUGIN_DOWNLOAD_VIDEO_MSG = 'xplugin:download-video' as const;
+
+export interface DownloadVideoRequest {
+  type: typeof XPLUGIN_DOWNLOAD_VIDEO_MSG;
+  url: string;
+  filename: string;
+}
+
+export interface DownloadVideoResponse {
+  ok: boolean;
+  downloadId?: number;
+  error?: string;
+}
 
 export interface XPluginGraphQLMessage {
   channel: typeof XPLUGIN_MSG_CHANNEL;

@@ -203,7 +203,7 @@ export class TelemetryHovercard {
     const viewsCell = el('div', 'xm-hc-cell');
     viewsCell.append(
       el('span', 'xm-hc-label', t.impressions),
-      el('span', 'xm-hc-val', tweet.views !== null ? tweet.views.toLocaleString('en-US') : '—'),
+      el('span', 'xm-hc-val', tweet.views !== null ? formatCompactNumber(tweet.views, locale) : '—'),
       el(
         'span',
         'xm-hc-sub',
@@ -233,10 +233,43 @@ export class TelemetryHovercard {
     bmCell.append(
       el('span', 'xm-hc-label', t.bookmarkRate),
       el('span', 'xm-hc-val', formatPercent(metrics.bookmarkRate)),
-      el('span', 'xm-hc-sub', `${tweet.bookmarks.toLocaleString('en-US')} ${t.bookmarksUnit}`),
+      el('span', 'xm-hc-sub', `${formatCompactNumber(tweet.bookmarks, locale)} ${t.bookmarksUnit}`),
     );
 
     grid.append(viewsCell, breakoutCell, engCell, bmCell);
+
+    // Group 2b: Honest 48h views projection strip anchored to X's 48h recommendation window
+    const proj = metrics.projection;
+    const projStrip = el('div', 'xm-hc-proj');
+    const projLeft = el('div', 'xm-hc-proj-left');
+    projLeft.append(el('span', 'xm-hc-proj-label', t.projectionLabel(proj.horizonHours)));
+
+    if (proj.status === 'active') {
+      const confLabel =
+        proj.confidence === 'high'
+          ? t.projectionConfHigh
+          : proj.confidence === 'medium'
+            ? t.projectionConfMed
+            : t.projectionConfLow;
+      const tagText = proj.measuredSlope
+        ? `${t.projectionLiveSlopeTag} · ${confLabel}`
+        : `${t.projectionEstTag} · ${confLabel}`;
+      const tag = el('span', 'xm-hc-proj-tag', tagText);
+      tag.dataset.conf = proj.confidence;
+      if (proj.measuredSlope) tag.dataset.live = 'true';
+      projLeft.append(tag);
+    }
+
+    const projValText =
+      proj.status === 'insufficient'
+        ? t.projectionInsufficient
+        : proj.status === 'window_passed'
+          ? t.projectionWindowPassed(proj.horizonHours)
+          : `${formatCompactNumber(proj.low, locale)} – ${formatCompactNumber(proj.high, locale)}`;
+    const projVal = el('span', 'xm-hc-proj-val', projValText);
+    if (proj.status !== 'active') projVal.dataset.muted = 'true';
+
+    projStrip.append(projLeft, projVal);
 
     // Group 3: Quiet Author Footer (single hairline separation, clean typographic summary)
     const authorBox = el('div', 'xm-hc-author');
@@ -284,7 +317,7 @@ export class TelemetryHovercard {
       authorBox.append(el('div', 'xm-hc-signals-line', signalsText));
     }
 
-    card.append(header, grid, authorBox);
+    card.append(header, grid, projStrip, authorBox);
   }
 
   private positionCard(card: HTMLDivElement, trigger: HTMLElement): void {

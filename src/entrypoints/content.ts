@@ -2,17 +2,21 @@ import '@/content/styles.css';
 import { clearClipperMeta, syncFocalClipperMeta } from '@/content/clipper-meta';
 import { extractTweetIdFromArticle, renderArticleOverlay } from '@/content/dom-injector';
 import { TelemetryHovercard } from '@/content/hovercard';
+import { VideoPickerMenu } from '@/content/video-menu';
 import { settingsStorage, statsStorage } from '@/lib/storage';
 import {
   DEFAULT_SETTINGS,
   XPLUGIN_MSG_CHANNEL,
   type TweetRecord,
   type UserSettings,
+  type ViewSnapshot,
   type XPluginGraphQLMessage,
 } from '@/lib/types';
 
 const READY_CHANNEL = '__X_PLUGIN_READY_V1__';
 const MAX_CACHE_SIZE = 2000;
+const MAX_SNAPSHOT_SIZE = 1000;
+const MIN_SNAPSHOT_DELTA_MS = 2 * 60 * 1000; // 2 minutes
 
 type XTheme = 'dark' | 'dim' | 'light';
 
@@ -40,6 +44,7 @@ function syncXThemeAttribute(): boolean {
 
 class TweetStore {
   private map = new Map<string, TweetRecord>();
+  private prevSnapshots = new Map<string, ViewSnapshot>();
 
   public upsertBatch(tweets: TweetRecord[]): number {
     let added = 0;
@@ -47,12 +52,30 @@ class TweetStore {
       const existing = this.map.get(tweet.id);
       if (!existing) {
         added += 1;
+      } else if (
+        existing.views !== null &&
+        tweet.views !== null &&
+        tweet.capturedAt - existing.capturedAt >= MIN_SNAPSHOT_DELTA_MS
+      ) {
+        // Keep the earlier observation so projection can blend live measured Δviews/Δt
+        this.prevSnapshots.delete(tweet.id);
+        this.prevSnapshots.set(tweet.id, { views: existing.views, ts: existing.capturedAt });
+        while (this.prevSnapshots.size > MAX_SNAPSHOT_SIZE) {
+          const oldestSnap = this.prevSnapshots.keys().next().value;
+          if (oldestSnap === undefined) break;
+          this.prevSnapshots.delete(oldestSnap);
+        }
       }
+
       this.map.delete(tweet.id);
-      const merged: TweetRecord =
-        existing && tweet.views === null && existing.views !== null
-          ? { ...tweet, views: existing.views, viewsState: existing.viewsState }
-          : tweet;
+      const merged: TweetRecord = existing
+        ? {
+            ...tweet,
+            views: tweet.views ?? existing.views,
+            viewsState: tweet.viewsState ?? existing.viewsState,
+            videos: tweet.videos.length > 0 ? tweet.videos : existing.videos,
+          }
+        : tweet;
       this.map.set(tweet.id, merged);
     }
 
@@ -69,6 +92,10 @@ class TweetStore {
     return this.map.get(id);
   }
 
+  public getPrevSnapshot(id: string): ViewSnapshot | undefined {
+    return this.prevSnapshots.get(id);
+  }
+
   public get size(): number {
     return this.map.size;
   }
@@ -80,6 +107,7 @@ export default defineContentScript({
   async main(ctx) {
     const store = new TweetStore();
     const hovercard = new TelemetryHovercard();
+    const videoMenu = new VideoPickerMenu();
     const stored = await settingsStorage.getValue().catch(() => DEFAULT_SETTINGS);
     let settings: UserSettings = { ...DEFAULT_SETTINGS, ...stored };
 
@@ -106,7 +134,15 @@ export default defineContentScript({
         if (!tweetId) continue;
         const record = store.get(tweetId);
         if (!record) continue;
-        renderArticleOverlay(article, record, settings, hovercard, (id) => store.get(id));
+        renderArticleOverlay(
+          article,
+          record,
+          settings,
+          hovercard,
+          videoMenu,
+          (id) => store.get(id),
+          (id) => store.getPrevSnapshot(id),
+        );
       }
 
       syncFocalClipperMeta(settings.enabled && settings.obsidianHooks, (id) => store.get(id));
@@ -167,6 +203,9 @@ export default defineContentScript({
       settings = { ...DEFAULT_SETTINGS, ...(next ?? {}) };
       if (!settings.enabled || !settings.showHovercard) {
         void hovercard.hideNow();
+      }
+      if (!settings.enabled || !settings.showVideoDownload) {
+        videoMenu.hide();
       }
       syncFocalClipperMeta(settings.enabled && settings.obsidianHooks, (id) => store.get(id));
       enqueueAllArticles();
@@ -229,28 +268,41 @@ export default defineContentScript({
       if (hovercard.getActiveTrigger()) {
         void hovercard.hideNow();
       }
+      if (videoMenu.isOpen()) {
+        videoMenu.hide();
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (videoMenu.isOpen() && !videoMenu.containsTarget(e.target)) {
+        videoMenu.hide();
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         void hovercard.hideNow();
+        videoMenu.hide();
       }
     };
     const onPopState = () => {
+      videoMenu.hide();
       syncFocalClipperMeta(settings.enabled && settings.obsidianHooks, (id) => store.get(id));
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('popstate', onPopState);
 
     ctx.onInvalidated(() => {
       window.removeEventListener('message', onMessage);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('popstate', onPopState);
       observer?.disconnect();
       themeObserver?.disconnect();
       unwatchSettings();
       hovercard.destroy();
+      videoMenu.destroy();
       clearClipperMeta();
       if (statsTimer !== null) window.clearTimeout(statsTimer);
     });

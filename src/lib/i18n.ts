@@ -10,6 +10,14 @@ export interface Messages {
   viewsAria: (formatted: string) => string;
   velocityAria: (formatted: string) => string;
   viralAria: (score: number, breakout: string) => string;
+  downloadVideoAria: string;
+  downloadVideoMultiAria: (count: number) => string;
+  downloadPickerTitle: string;
+  downloadAll: (count: number) => string;
+  mediaVideoLabel: (index: number) => string;
+  mediaGifLabel: (index: number) => string;
+  downloadStarted: string;
+  downloadFailed: string;
 
   // Hovercard
   viralLabel: string;
@@ -30,6 +38,14 @@ export interface Messages {
   quotesUnit: string;
   bookmarkRate: string;
   bookmarksUnit: string;
+  projectionLabel: (hours: number) => string;
+  projectionEstTag: string;
+  projectionLiveSlopeTag: string;
+  projectionConfLow: string;
+  projectionConfMed: string;
+  projectionConfHigh: string;
+  projectionInsufficient: string;
+  projectionWindowPassed: (hours: number) => string;
   qualityPrefix: string;
   followersUnit: string;
   followingUnit: string;
@@ -67,6 +83,7 @@ export interface Messages {
   popupThresholdLabel: string;
   popupMutualTitle: string;
   popupHovercardTitle: string;
+  popupVideoDownloadTitle: string;
   popupObsidianHooksTitle: string;
   popupLanguageLabel: string;
   popupLangAuto: string;
@@ -87,6 +104,14 @@ const EN_MESSAGES: Messages = {
   viewsAria: (v) => `${v} views`,
   velocityAria: (v) => `${v} views per hour`,
   viralAria: (score, breakout) => `Viral score ${score}, breakout ${breakout}`,
+  downloadVideoAria: 'Download video',
+  downloadVideoMultiAria: (count) => `Download media (${count} items)`,
+  downloadPickerTitle: 'Select video',
+  downloadAll: (count) => `Download all (${count})`,
+  mediaVideoLabel: (i) => `Video ${i}`,
+  mediaGifLabel: (i) => `GIF ${i}`,
+  downloadStarted: 'Download started',
+  downloadFailed: 'Download failed',
 
   viralLabel: 'Viral',
   modeCuratedShort: 'Curated',
@@ -106,6 +131,14 @@ const EN_MESSAGES: Messages = {
   quotesUnit: 'quotes',
   bookmarkRate: 'Bookmark Rate',
   bookmarksUnit: 'bookmarks',
+  projectionLabel: (h) => `${h}h forecast`,
+  projectionEstTag: 'Est.',
+  projectionLiveSlopeTag: 'Live slope',
+  projectionConfLow: 'Low',
+  projectionConfMed: 'Med',
+  projectionConfHigh: 'High',
+  projectionInsufficient: 'Sample too small',
+  projectionWindowPassed: (h) => `Past ${h}h window`,
   qualityPrefix: 'Quality',
   followersUnit: 'Followers',
   followingUnit: 'Following',
@@ -141,6 +174,7 @@ const EN_MESSAGES: Messages = {
   popupThresholdLabel: 'Threshold',
   popupMutualTitle: 'Mutual badge',
   popupHovercardTitle: 'Hover details',
+  popupVideoDownloadTitle: 'Video download button',
   popupObsidianHooksTitle: 'Obsidian Clipper metadata',
   popupLanguageLabel: 'Language',
   popupLangAuto: 'Auto',
@@ -161,6 +195,14 @@ const ZH_MESSAGES: Messages = {
   viewsAria: (v) => `${v} 次查看`,
   velocityAria: (v) => `每小时 ${v} 次查看`,
   viralAria: (score, breakout) => `火爆值 ${score}，破圈倍数 ${breakout}`,
+  downloadVideoAria: '下载视频',
+  downloadVideoMultiAria: (count) => `选择下载视频（共 ${count} 个）`,
+  downloadPickerTitle: '选择视频',
+  downloadAll: (count) => `全部下载（${count}）`,
+  mediaVideoLabel: (i) => `视频 ${i}`,
+  mediaGifLabel: (i) => `动图 ${i}`,
+  downloadStarted: '已开始下载',
+  downloadFailed: '下载失败',
 
   viralLabel: '火爆值',
   modeCuratedShort: '干货',
@@ -180,6 +222,14 @@ const ZH_MESSAGES: Messages = {
   quotesUnit: '引用',
   bookmarkRate: '收藏率',
   bookmarksUnit: '次收藏',
+  projectionLabel: (h) => `${h}h 浏览预测`,
+  projectionEstTag: '估算',
+  projectionLiveSlopeTag: '实测斜率',
+  projectionConfLow: '低置信',
+  projectionConfMed: '中置信',
+  projectionConfHigh: '高置信',
+  projectionInsufficient: '样本不足',
+  projectionWindowPassed: (h) => `已过 ${h}h 推荐期`,
   qualityPrefix: '账号质量',
   followersUnit: '粉丝',
   followingUnit: '关注',
@@ -215,6 +265,7 @@ const ZH_MESSAGES: Messages = {
   popupThresholdLabel: '展示阈值',
   popupMutualTitle: '互关标识',
   popupHovercardTitle: '悬停指标卡',
+  popupVideoDownloadTitle: '视频下载按钮',
   popupObsidianHooksTitle: 'Obsidian 剪藏元数据',
   popupLanguageLabel: '语言',
   popupLangAuto: '自动',

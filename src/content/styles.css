@@ -148,20 +148,53 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms ease-out;
+  transition: color 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .xm-bar-btn:hover,
 .xm-bar-btn:focus-visible {
-  color: var(--xm-accent);
+  color: rgb(29, 155, 240);
 }
 
-.xm-bar-btn:active,
+.xm-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Exact X native hover halo: inset -8px -> 34.75px on Timeline, 38.5px on TweetDetail */
+.xm-icon-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  background-color: transparent;
+  pointer-events: none;
+  transition: background-color 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.xm-bar-btn:hover .xm-icon-wrap::before,
+.xm-bar-btn:focus-visible .xm-icon-wrap::before,
+.xm-dl-btn:hover .xm-icon-wrap::before,
+.xm-dl-btn:focus-visible .xm-icon-wrap::before {
+  background-color: rgba(29, 155, 240, 0.1);
+}
+
+.xm-bar-btn:active .xm-icon-wrap::before,
+.xm-dl-btn:active .xm-icon-wrap::before {
+  background-color: rgba(29, 155, 240, 0.2);
+}
+
 .xm-viral-pill:active {
   transform: scale(0.97);
 }
 
-.xm-bar-btn:focus-visible,
+.xm-bar-btn:focus-visible {
+  outline: none;
+}
+
 .xm-viral-pill:focus-visible {
   outline: 2px solid rgba(29, 155, 240, 0.55);
   outline-offset: 2px;
@@ -507,4 +540,226 @@
   font-size: var(--xm-fs-xs);
   line-height: var(--xm-lh-xs);
   color: var(--xm-fg-tertiary);
+}
+
+/* =========================================================================
+   3. Hovercard 48h Views Projection Strip
+   ========================================================================= */
+
+.xm-hc-proj {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--xm-border-subtle);
+}
+
+.xm-hc-proj-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.xm-hc-proj-label {
+  font-size: var(--xm-fs-xs);
+  line-height: var(--xm-lh-xs);
+  color: var(--xm-fg-tertiary);
+  white-space: nowrap;
+}
+
+.xm-hc-proj-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--xm-fg-tertiary);
+  background: var(--xm-surface-2);
+  white-space: nowrap;
+}
+
+.xm-hc-proj-tag[data-live="true"] {
+  color: var(--xm-success);
+  background: var(--xm-success-bg);
+}
+
+.xm-hc-proj-val {
+  font-size: var(--xm-fs-md);
+  line-height: var(--xm-lh-md);
+  font-weight: 600;
+  color: var(--xm-fg-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.xm-hc-proj-val[data-muted="true"] {
+  font-size: var(--xm-fs-xs);
+  font-weight: 500;
+  color: var(--xm-fg-muted);
+}
+
+/* =========================================================================
+   4. Right-Cluster Video Download Button & Multi-Video Picker Popover
+   Matches native X right-cluster icon size, color, baseline & zero-circle hover
+   ========================================================================= */
+
+.xm-dl-item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  box-sizing: border-box;
+}
+
+.xm-dl-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--xm-bar-fg);
+  cursor: pointer;
+  transition: color 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.xm-dl-btn:hover,
+.xm-dl-btn:focus-visible {
+  color: rgb(29, 155, 240);
+}
+
+.xm-dl-btn[data-state="busy"] {
+  color: rgb(29, 155, 240);
+  opacity: 0.7;
+}
+
+.xm-dl-btn[data-state="done"] {
+  color: var(--xm-success);
+}
+
+.xm-dl-btn[data-state="done"]:hover .xm-icon-wrap::before,
+.xm-dl-btn[data-state="done"]:focus-visible .xm-icon-wrap::before {
+  background-color: rgba(0, 186, 124, 0.1);
+}
+
+.xm-dl-btn[data-state="error"] {
+  color: var(--xm-danger);
+}
+
+.xm-dl-btn[data-state="error"]:hover .xm-icon-wrap::before,
+.xm-dl-btn[data-state="error"]:focus-visible .xm-icon-wrap::before {
+  background-color: rgba(244, 33, 46, 0.1);
+}
+
+.xm-dl-btn:focus-visible {
+  outline: none;
+}
+
+#xm-video-menu[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  min-width: 176px;
+  max-width: 240px;
+  border-radius: var(--xm-radius-lg);
+  border: none;
+  background: var(--xm-surface-0);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--xm-fg-primary);
+  font-family: var(--xm-font);
+  font-size: var(--xm-fs-sm);
+  line-height: var(--xm-lh-sm);
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--xm-hc-shadow);
+  overflow: hidden;
+}
+
+@supports not selector(:popover-open) {
+  #xm-video-menu[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.xm-vm-header {
+  padding: 4px 8px 6px;
+  font-size: var(--xm-fs-xs);
+  line-height: var(--xm-lh-xs);
+  font-weight: 500;
+  color: var(--xm-fg-tertiary);
+}
+
+.xm-vm-row {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--xm-radius-sm);
+  color: var(--xm-fg-primary);
+  font-family: var(--xm-font);
+  font-size: var(--xm-fs-md);
+  line-height: var(--xm-lh-md);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.xm-vm-row:hover,
+.xm-vm-row:focus-visible {
+  background: var(--xm-surface-2);
+  color: var(--xm-accent);
+}
+
+.xm-vm-row:focus-visible {
+  outline: 2px solid rgba(29, 155, 240, 0.55);
+  outline-offset: -1px;
+}
+
+.xm-vm-text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.xm-vm-title {
+  white-space: nowrap;
+}
+
+.xm-vm-meta {
+  font-size: var(--xm-fs-xs);
+  line-height: var(--xm-lh-xs);
+  font-weight: 400;
+  color: var(--xm-fg-tertiary);
+  white-space: nowrap;
+}
+
+.xm-vm-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.xm-vm-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--xm-border-subtle);
+}
+
+.xm-vm-row--all {
+  justify-content: center;
+  font-size: var(--xm-fs-sm);
+  color: var(--xm-accent);
 }

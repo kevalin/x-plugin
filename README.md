@@ -13,8 +13,10 @@ A lightweight Manifest V3 browser extension for **X (x.com)**. It passively read
   - **Curated** (default): emphasizes bookmarks, quote/repost shares, and follower breakout ratio, while penalizing likely rage-bait / ratio threads.
   - **X Algo**: mirrors relative interaction weights from X's open-source Heavy Ranker (`Reply×6 · Quote×5 · Bookmark×4 · Retweet×2 · Like×1`) plus early velocity.
 - **Mutual Follow Badge**: Quiet text badge next to the author's display name when `following && followed_by` is true.
-- **Telemetry Hovercard**: Hover or focus the view count, velocity, or score badge to inspect impressions, breakout ratio, weighted engagement, bookmark rate, ratio warning (when replies heavily outpace likes), and a local heuristic author quality grade (`S` / `A` / `B` / `C`).
+- **Telemetry Hovercard**: Hover or focus the view count, velocity, or score badge to inspect impressions, breakout ratio, weighted engagement, bookmark rate, a **48h views forecast range** (anchored to X's 48h recommendation window, blending real measured `Δviews/Δt` when a post is seen twice in session), ratio warning (when replies heavily outpace likes), and a local heuristic author quality grade (`S` / `A` / `B` / `C`).
+- **Native Video & GIF Download Button**: Shown only on tweets carrying direct MP4 variants (including quoted video tweets), tucked right before Grok/Bookmark with native hover halos. Single videos download immediately; multi-video tweets open a compact picker menu with resolution, duration, and **Download all**. Toggleable in the popup.
 - **Obsidian Web Clipper + Bases Bridge**: Follows a minimal split—Obsidian Web Clipper handles tweet body, hyperlinks, formatting, and images natively via `{{content}}`, while `x-plugin` injects clean single-valued `<meta name="xm-*">` tags for the focal tweet so Bases never receives comment-thread arrays or broken titles.
+- **Unified Compact Numbers & Native Hover Halos**: Numbers from `1,000`–`9,999` format as `K` (e.g. `2.7K`) across both locales, and all injected action-bar buttons reuse X's exact `inset: -8px` circular blue hover halo.
 - **Bilingual UI & Auto Theme (EN / ZH · Light / Dark)**: Auto-detects X's page language or system locale with a live `Auto / 中文 / EN` switcher, and automatically matches the browser's light/dark color scheme (`prefers-color-scheme`).
 
 ## Popup Settings
