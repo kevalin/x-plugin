@@ -1,6 +1,6 @@
 {
   "name": "x-plugin",
-  "version": "0.2.0",
+  "version": "0.1.1",
   "description": "Lightweight Manifest V3 extension for X (x.com): restores timeline view counts, hourly velocity, viral scores, mutual badges, and Obsidian Web Clipper metadata hooks.",
   "homepage": "https://github.com/kevalin/x-plugin",
   "repository": {
