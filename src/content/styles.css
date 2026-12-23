@@ -543,23 +543,16 @@
 }
 
 /* =========================================================================
-   3. Hovercard 48h Views Projection Strip
+   3. Hovercard 48h Views Projection Strip (Less is More: tip on hover)
    ========================================================================= */
 
 .xm-hc-proj {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding: 10px 16px;
   border-top: 1px solid var(--xm-border-subtle);
-}
-
-.xm-hc-proj-left {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
 }
 
 .xm-hc-proj-label {
@@ -567,40 +560,58 @@
   line-height: var(--xm-lh-xs);
   color: var(--xm-fg-tertiary);
   white-space: nowrap;
-}
-
-.xm-hc-proj-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: 4px;
-  font-size: 10px;
-  line-height: 1;
-  font-weight: 500;
-  color: var(--xm-fg-tertiary);
-  background: var(--xm-surface-2);
-  white-space: nowrap;
-}
-
-.xm-hc-proj-tag[data-live="true"] {
-  color: var(--xm-success);
-  background: var(--xm-success-bg);
+  flex-shrink: 0;
 }
 
 .xm-hc-proj-val {
+  position: relative;
   font-size: var(--xm-fs-md);
   line-height: var(--xm-lh-md);
   font-weight: 600;
   color: var(--xm-fg-primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  cursor: help;
+  text-decoration: underline dotted var(--xm-border-default);
+  text-underline-offset: 3px;
+}
+
+.xm-hc-proj-val[data-live="true"] {
+  text-decoration-color: var(--xm-success-border);
+}
+
+.xm-hc-proj-val[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 4px 8px;
+  border-radius: var(--xm-radius-sm);
+  background: var(--xm-fg-primary);
+  color: var(--xm-surface-0);
+  font-size: var(--xm-fs-xs);
+  line-height: var(--xm-lh-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  z-index: 2;
+}
+
+.xm-hc-proj-val[data-tip]:hover::after {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .xm-hc-proj-val[data-muted="true"] {
   font-size: var(--xm-fs-xs);
   font-weight: 500;
   color: var(--xm-fg-muted);
+  cursor: default;
+  text-decoration: none;
 }
 
 /* =========================================================================

@@ -13,7 +13,7 @@ export default defineConfig({
     name: 'x-plugin',
     description:
       'Restores timeline view counts and hourly velocity on X, adds viral score and mutual badges, telemetry hovercards, and Obsidian Web Clipper metadata hooks.',
-    version: '0.1.2',
+    version: '0.1.3',
     homepage_url: REPO_URL,
     permissions: ['storage', 'downloads'],
     host_permissions: ['https://x.com/*', 'https://twitter.com/*'],

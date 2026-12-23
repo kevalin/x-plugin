@@ -238,27 +238,10 @@ export class TelemetryHovercard {
 
     grid.append(viewsCell, breakoutCell, engCell, bmCell);
 
-    // Group 2b: Honest 48h views projection strip anchored to X's 48h recommendation window
+    // Group 2b: Minimal 48h views projection strip (confidence shown on hover)
     const proj = metrics.projection;
     const projStrip = el('div', 'xm-hc-proj');
-    const projLeft = el('div', 'xm-hc-proj-left');
-    projLeft.append(el('span', 'xm-hc-proj-label', t.projectionLabel(proj.horizonHours)));
-
-    if (proj.status === 'active') {
-      const confLabel =
-        proj.confidence === 'high'
-          ? t.projectionConfHigh
-          : proj.confidence === 'medium'
-            ? t.projectionConfMed
-            : t.projectionConfLow;
-      const tagText = proj.measuredSlope
-        ? `${t.projectionLiveSlopeTag} · ${confLabel}`
-        : `${t.projectionEstTag} · ${confLabel}`;
-      const tag = el('span', 'xm-hc-proj-tag', tagText);
-      tag.dataset.conf = proj.confidence;
-      if (proj.measuredSlope) tag.dataset.live = 'true';
-      projLeft.append(tag);
-    }
+    projStrip.append(el('span', 'xm-hc-proj-label', t.projectionLabel(proj.horizonHours)));
 
     const projValText =
       proj.status === 'insufficient'
@@ -267,9 +250,24 @@ export class TelemetryHovercard {
           ? t.projectionWindowPassed(proj.horizonHours)
           : `${formatCompactNumber(proj.low, locale)} – ${formatCompactNumber(proj.high, locale)}`;
     const projVal = el('span', 'xm-hc-proj-val', projValText);
-    if (proj.status !== 'active') projVal.dataset.muted = 'true';
+    if (proj.status === 'active') {
+      const confLabel =
+        proj.confidence === 'high'
+          ? t.projectionConfHigh
+          : proj.confidence === 'medium'
+            ? t.projectionConfMed
+            : t.projectionConfLow;
+      const tipText = proj.measuredSlope
+        ? `${t.projectionLiveSlopeTag} · ${confLabel}`
+        : `${t.projectionEstTag} · ${confLabel}`;
+      projVal.dataset.tip = tipText;
+      projVal.setAttribute('aria-label', `${projValText} (${tipText})`);
+      if (proj.measuredSlope) projVal.dataset.live = 'true';
+    } else {
+      projVal.dataset.muted = 'true';
+    }
 
-    projStrip.append(projLeft, projVal);
+    projStrip.append(projVal);
 
     // Group 3: Quiet Author Footer (single hairline separation, clean typographic summary)
     const authorBox = el('div', 'xm-hc-author');
