@@ -43,10 +43,10 @@ function tierLabel(tier: ViralTier, t: Messages): string {
   }
 }
 
-function relationshipLabel(tweet: TweetRecord, t: Messages): string | null {
-  if (tweet.author.isFollowing && tweet.author.isFollowedBy) return t.mutual;
-  if (tweet.author.isFollowedBy) return t.followsYou;
-  if (tweet.author.isFollowing) return t.following;
+function relationshipLabel(metrics: ComputedMetrics, t: Messages): string | null {
+  if (metrics.relationship === 'mutual') return t.mutual;
+  if (metrics.relationship === 'follows_you') return t.followsYou;
+  if (metrics.relationship === 'following') return t.following;
   return null;
 }
 
@@ -275,7 +275,7 @@ export class TelemetryHovercard {
     const handle = el('span', 'xm-hc-handle', `@${tweet.author.screenName || 'unknown'}`);
 
     const badges = el('div', 'xm-hc-badges');
-    const rel = relationshipLabel(tweet, t);
+    const rel = relationshipLabel(metrics, t);
     if (rel) {
       badges.append(el('span', 'xm-hc-rel', rel));
     }

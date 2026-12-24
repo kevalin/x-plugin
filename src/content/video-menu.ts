@@ -24,7 +24,7 @@ function createRowDownloadIcon(): SVGSVGElement {
   const path = document.createElementNS(ns, 'path');
   path.setAttribute(
     'd',
-    'M12 16.5l-5.2-5.2 1.42-1.42L11 12.66V3.5h2v9.16l2.78-2.78 1.42 1.42L12 16.5zM5 19v-2h14v2H5z',
+    'M12 16.41l-5.7-5.7 1.41-1.42L11 12.59V3h2v9.59l3.29-3.3 1.41 1.42L12 16.41zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z',
   );
   svg.appendChild(path);
   return svg;

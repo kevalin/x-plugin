@@ -47,28 +47,27 @@ function createNativeXViewsSvg(): SVGSVGElement {
 }
 
 /**
- * Crisp 24x24 velocity trend SVG matching X's exact 2px action-bar geometry.
+ * Crisp 24x24 pure-fill velocity trend path matching X's exact 2px geometric icon style.
  */
 function createNativeXVelocitySvg(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
-  svg.classList.add('xm-bar-icon');
+  svg.classList.add('xm-bar-icon', 'xm-bar-icon--fill');
 
-  const line = document.createElementNS(ns, 'path');
-  line.setAttribute('d', 'M3.75 17.25L9.25 11.75L13 15.5L20.25 7.25');
-  const arrow = document.createElementNS(ns, 'path');
-  arrow.setAttribute('d', 'M14.75 7.25H20.25V12.75');
-  svg.append(line, arrow);
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute(
+    'd',
+    'M3.71 18.21L2.29 16.79L9.2 9.88L13 13.68L17.59 9.09H14.5v-2H21v6.5h-2v-3.09L13 16.5L9.2 12.7z',
+  );
+  svg.appendChild(path);
   return svg;
 }
 
+/**
+ * Exact mirror of X's native Share icon (identical x=3..21, y=15..21, r=2.5 tray & 2px arrow bevel).
+ */
 function createNativeXDownloadSvg(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -76,30 +75,30 @@ function createNativeXDownloadSvg(): SVGSVGElement {
   svg.setAttribute('aria-hidden', 'true');
   svg.classList.add('xm-bar-icon', 'xm-bar-icon--fill');
 
-  // Mirrors X's native Share icon geometry (arrow down into tray)
   const path = document.createElementNS(ns, 'path');
   path.setAttribute(
     'd',
-    'M12 16.5l-5.7-5.7 1.41-1.42L11 12.67V3h2v9.67l3.3-3.3 1.41 1.42L12 16.5zM4 14v5c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-5h-2v5H6v-5H4z',
+    'M12 16.41l-5.7-5.7 1.41-1.42L11 12.59V3h2v9.59l3.29-3.3 1.41 1.42L12 16.41zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z',
   );
   svg.appendChild(path);
   return svg;
 }
 
+/**
+ * Exact 24x24 pure-fill X checkmark geometry.
+ */
 function createCheckSvg(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2.25');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
-  svg.classList.add('xm-bar-icon');
+  svg.classList.add('xm-bar-icon', 'xm-bar-icon--fill');
 
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
+  path.setAttribute(
+    'd',
+    'M9.64 18.952l-5.55-4.861 1.317-1.504 3.951 3.459 8.459-10.948L19.4 6.32 9.64 18.952z',
+  );
   svg.appendChild(path);
   return svg;
 }
@@ -188,6 +187,7 @@ function applyObsidianDataHooks(
   article.dataset.xAuthorFollowers = String(tweet.author.followers);
   article.dataset.xAuthorQuality = `${metrics.authorQuality.grade} (${metrics.authorQuality.score})`;
   article.dataset.xMutual = String(metrics.isMutual);
+  article.dataset.xRelationship = metrics.relationship;
 }
 
 function removeInjectedUI(article: HTMLElement): void {
@@ -426,6 +426,12 @@ export function renderArticleOverlay(
 
   const showVideoDlNow = settings.showVideoDownload && tweet.videos.length > 0;
 
+  const showRelNow =
+    settings.showMutual &&
+    (metrics.relationship === 'mutual' ||
+      metrics.relationship === 'follows_you' ||
+      (metrics.relationship === 'following' && settings.showFollowingOnly));
+
   const renderSig = [
     tweet.id,
     locale,
@@ -436,7 +442,7 @@ export function renderArticleOverlay(
     showViralNow ? '1' : '0',
     settings.showViews ? '1' : '0',
     settings.showVelocity ? '1' : '0',
-    settings.showMutual && metrics.isMutual ? '1' : '0',
+    showRelNow ? metrics.relationship : '0',
     showVideoDlNow ? tweet.videos.length : '0',
     prevSnapshot ? prevSnapshot.views : '0',
   ].join('|');
@@ -456,18 +462,26 @@ export function renderArticleOverlay(
   };
   const getLocale = () => resolveLocale(settings.language);
 
-  // 1. Author-row badges right after display name (+ verified badge): [Mutual] [ViralScore]
-  const showMutualNow = settings.showMutual && metrics.isMutual;
-  if (showMutualNow || showViralNow) {
+  // 1. Author-row badges right after display name (+ verified badge): [Relationship] [ViralScore]
+  if (showRelNow || showViralNow) {
     const userNameContainer = article.querySelector<HTMLElement>('[data-testid="User-Name"]');
     if (userNameContainer) {
       const targetRow = (userNameContainer.firstElementChild as HTMLElement | null) ?? userNameContainer;
 
-      if (showMutualNow) {
+      if (showRelNow) {
         const badge = document.createElement('span');
         badge.className = 'xm-mutual-badge';
-        badge.title = t.mutualTooltip;
-        badge.textContent = t.mutual;
+        badge.dataset.rel = metrics.relationship;
+        if (metrics.relationship === 'mutual') {
+          badge.title = t.mutualTooltip;
+          badge.textContent = t.mutual;
+        } else if (metrics.relationship === 'follows_you') {
+          badge.title = t.followsYouTooltip;
+          badge.textContent = t.followsYouShort;
+        } else {
+          badge.title = t.followingTooltip;
+          badge.textContent = t.following;
+        }
         targetRow.appendChild(badge);
       }
 

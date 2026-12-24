@@ -43,6 +43,8 @@ function parseAuthor(userNode: UnknownObj | null): AuthorProfile {
       isBlueVerified: false,
       isFollowing: false,
       isFollowedBy: false,
+      followKnown: false,
+      followedByKnown: false,
       bio: '',
     };
   }
@@ -82,6 +84,10 @@ function parseAuthor(userNode: UnknownObj | null): AuthorProfile {
       ? asNum(tweetCounts.media_tweets)
       : asNum(legacy?.media_count);
 
+  const followKnown =
+    relPerspectives?.following !== undefined || legacy?.following !== undefined;
+  const followedByKnown =
+    relPerspectives?.followed_by !== undefined || legacy?.followed_by !== undefined;
   const isFollowing =
     relPerspectives?.following !== undefined
       ? asBool(relPerspectives.following)
@@ -106,6 +112,8 @@ function parseAuthor(userNode: UnknownObj | null): AuthorProfile {
     isBlueVerified: asBool(userNode.is_blue_verified),
     isFollowing,
     isFollowedBy,
+    followKnown,
+    followedByKnown,
     bio,
   };
 }

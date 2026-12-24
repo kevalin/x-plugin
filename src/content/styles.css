@@ -238,6 +238,18 @@
   vertical-align: middle;
   flex-shrink: 0;
   user-select: none;
+  box-sizing: border-box;
+}
+
+.xm-mutual-badge[data-rel="follows_you"] {
+  background: var(--xm-accent-bg);
+  color: var(--xm-accent);
+}
+
+.xm-mutual-badge[data-rel="following"] {
+  background: transparent;
+  border: 1px solid var(--xm-border-subtle);
+  color: var(--xm-fg-muted);
 }
 
 .xm-viral-pill {

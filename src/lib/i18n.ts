@@ -6,7 +6,10 @@ export interface Messages {
   mutual: string;
   mutualTooltip: string;
   followsYou: string;
+  followsYouShort: string;
+  followsYouTooltip: string;
   following: string;
+  followingTooltip: string;
   viewsAria: (formatted: string) => string;
   velocityAria: (formatted: string) => string;
   viralAria: (score: number, breakout: string) => string;
@@ -82,6 +85,7 @@ export interface Messages {
   popupModeAlgoHint: string;
   popupThresholdLabel: string;
   popupMutualTitle: string;
+  popupShowFollowingOnlyTitle: string;
   popupHovercardTitle: string;
   popupVideoDownloadTitle: string;
   popupObsidianHooksTitle: string;
@@ -100,7 +104,10 @@ const EN_MESSAGES: Messages = {
   mutual: 'Mutual',
   mutualTooltip: 'You follow each other',
   followsYou: 'Follows you',
+  followsYouShort: 'Follows',
+  followsYouTooltip: 'Follows you (not followed back)',
   following: 'Following',
+  followingTooltip: 'You follow them (not following back)',
   viewsAria: (v) => `${v} views`,
   velocityAria: (v) => `${v} views per hour`,
   viralAria: (score, breakout) => `Viral score ${score}, breakout ${breakout}`,
@@ -172,7 +179,8 @@ const EN_MESSAGES: Messages = {
   popupModeCuratedHint: 'Weights bookmarks & breakout; dampens rage-bait.',
   popupModeAlgoHint: 'Mirrors X Heavy Ranker (Reply×6 · Quote×5 · BM×4).',
   popupThresholdLabel: 'Threshold',
-  popupMutualTitle: 'Mutual badge',
+  popupMutualTitle: 'Relationship badges',
+  popupShowFollowingOnlyTitle: 'Show following only',
   popupHovercardTitle: 'Hover details',
   popupVideoDownloadTitle: 'Video download button',
   popupObsidianHooksTitle: 'Obsidian Clipper metadata',
@@ -191,7 +199,10 @@ const ZH_MESSAGES: Messages = {
   mutual: '互关',
   mutualTooltip: '你们互相关注',
   followsYou: '关注了你',
+  followsYouShort: '关注你',
+  followsYouTooltip: '对方关注了你，你还未回关',
   following: '已关注',
+  followingTooltip: '你关注了对方，对方未回关',
   viewsAria: (v) => `${v} 次查看`,
   velocityAria: (v) => `每小时 ${v} 次查看`,
   viralAria: (score, breakout) => `火爆值 ${score}，破圈倍数 ${breakout}`,
@@ -263,7 +274,8 @@ const ZH_MESSAGES: Messages = {
   popupModeCuratedHint: '侧重收藏率与破圈倍数，自动压低引战争议贴。',
   popupModeAlgoHint: '参考 X 推荐权重（回复×6 · 引用×5 · 收藏×4）与流速。',
   popupThresholdLabel: '展示阈值',
-  popupMutualTitle: '互关标识',
+  popupMutualTitle: '关注关系标识',
+  popupShowFollowingOnlyTitle: '显示单向已关注',
   popupHovercardTitle: '悬停指标卡',
   popupVideoDownloadTitle: '视频下载按钮',
   popupObsidianHooksTitle: 'Obsidian 剪藏元数据',

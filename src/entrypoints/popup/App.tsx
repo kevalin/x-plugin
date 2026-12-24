@@ -194,6 +194,16 @@ export default function App() {
             disabled={!settings.enabled}
             onChange={(v) => void updateSetting('showMutual', v)}
           />
+          {settings.showMutual && (
+            <div className="pl-3 ml-1 border-l border-[var(--xm-border-subtle)]">
+              <SwitchRow
+                label={t.popupShowFollowingOnlyTitle}
+                checked={settings.showFollowingOnly}
+                disabled={!settings.enabled}
+                onChange={(v) => void updateSetting('showFollowingOnly', v)}
+              />
+            </div>
+          )}
           <SwitchRow
             label={t.popupHovercardTitle}
             checked={settings.showHovercard}

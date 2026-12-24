@@ -13,8 +13,12 @@ export interface AuthorProfile {
   isBlueVerified: boolean;
   isFollowing: boolean;
   isFollowedBy: boolean;
+  followKnown?: boolean;
+  followedByKnown?: boolean;
   bio: string;
 }
+
+export type RelationshipState = 'none' | 'mutual' | 'follows_you' | 'following';
 
 export interface TweetVideoMedia {
   id: string;
@@ -92,6 +96,7 @@ export interface ComputedMetrics {
   viewsPerHour: number;
   ageHours: number;
   isMutual: boolean;
+  relationship: RelationshipState;
   projection: ViewsProjection;
   authorQuality: AuthorQualityAssessment;
 }
@@ -104,6 +109,7 @@ export interface UserSettings {
   showVelocity: boolean;
   showViral: boolean;
   showMutual: boolean;
+  showFollowingOnly: boolean;
   showHovercard: boolean;
   showVideoDownload: boolean;
   obsidianHooks: boolean;
@@ -118,6 +124,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showVelocity: true,
   showViral: true,
   showMutual: true,
+  showFollowingOnly: false,
   showHovercard: true,
   showVideoDownload: true,
   obsidianHooks: true,

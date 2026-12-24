@@ -6,6 +6,7 @@ import type {
   ComputedMetrics,
   ProjectionConfidence,
   QualityGrade,
+  RelationshipState,
   ScoringMode,
   TweetRecord,
   ViewsProjection,
@@ -253,6 +254,17 @@ export function computeViewsProjection(
   };
 }
 
+export function getRelationshipState(author: AuthorProfile): RelationshipState {
+  if (author.isFollowing && author.isFollowedBy) return 'mutual';
+  if (author.isFollowedBy && author.followKnown !== false && !author.isFollowing) {
+    return 'follows_you';
+  }
+  if (author.isFollowing && author.followedByKnown === true && !author.isFollowedBy) {
+    return 'following';
+  }
+  return 'none';
+}
+
 export function computeMetrics(
   tweet: TweetRecord,
   scoringMode: ScoringMode = 'curated',
@@ -338,6 +350,7 @@ export function computeMetrics(
     viewsPerHour,
     ageHours,
     isMutual: Boolean(tweet.author.isFollowing && tweet.author.isFollowedBy),
+    relationship: getRelationshipState(tweet.author),
     projection: computeViewsProjection(views, ageHours, viralScore, prevSnapshot, nowMs),
     authorQuality: assessAuthorQuality(tweet.author, nowMs),
   };
