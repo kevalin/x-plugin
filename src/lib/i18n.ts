@@ -88,6 +88,7 @@ export interface Messages {
   popupShowFollowingOnlyTitle: string;
   popupHovercardTitle: string;
   popupVideoDownloadTitle: string;
+  popupMarkdownTitle: string;
   popupObsidianHooksTitle: string;
   popupLanguageLabel: string;
   popupLangAuto: string;
@@ -183,6 +184,7 @@ const EN_MESSAGES: Messages = {
   popupShowFollowingOnlyTitle: 'Show following only',
   popupHovercardTitle: 'Hover details',
   popupVideoDownloadTitle: 'Video download button',
+  popupMarkdownTitle: 'Markdown list helper',
   popupObsidianHooksTitle: 'Obsidian Clipper metadata',
   popupLanguageLabel: 'Language',
   popupLangAuto: 'Auto',
@@ -278,6 +280,7 @@ const ZH_MESSAGES: Messages = {
   popupShowFollowingOnlyTitle: '显示单向已关注',
   popupHovercardTitle: '悬停指标卡',
   popupVideoDownloadTitle: '视频下载按钮',
+  popupMarkdownTitle: 'Markdown 列表增强',
   popupObsidianHooksTitle: 'Obsidian 剪藏元数据',
   popupLanguageLabel: '语言',
   popupLangAuto: '自动',

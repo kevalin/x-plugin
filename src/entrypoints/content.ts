@@ -2,6 +2,7 @@ import '@/content/styles.css';
 import { clearClipperMeta, syncFocalClipperMeta } from '@/content/clipper-meta';
 import { extractTweetIdFromArticle, renderArticleOverlay } from '@/content/dom-injector';
 import { TelemetryHovercard } from '@/content/hovercard';
+import { MarkdownComposer } from '@/content/markdown-composer';
 import { VideoPickerMenu } from '@/content/video-menu';
 import { settingsStorage, statsStorage } from '@/lib/storage';
 import {
@@ -110,6 +111,9 @@ export default defineContentScript({
     const videoMenu = new VideoPickerMenu();
     const stored = await settingsStorage.getValue().catch(() => DEFAULT_SETTINGS);
     let settings: UserSettings = { ...DEFAULT_SETTINGS, ...stored };
+    const markdownComposer = new MarkdownComposer(
+      () => settings.enabled && settings.markdownComposer,
+    );
 
     const pendingArticles = new Set<HTMLElement>();
     let rafScheduled = false;
@@ -319,6 +323,7 @@ export default defineContentScript({
       unwatchSettings();
       hovercard.destroy();
       videoMenu.destroy();
+      markdownComposer.destroy();
       clearClipperMeta();
       if (statsTimer !== null) window.clearTimeout(statsTimer);
     });

@@ -304,6 +304,13 @@ export default function App() {
           </h2>
 
           <SwitchRow
+            label={t.popupMarkdownTitle}
+            checked={settings.markdownComposer}
+            disabled={!settings.enabled}
+            onChange={(v) => void updateSetting('markdownComposer', v)}
+          />
+
+          <SwitchRow
             label={t.popupObsidianHooksTitle}
             checked={settings.obsidianHooks}
             disabled={!settings.enabled}

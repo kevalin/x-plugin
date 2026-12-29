@@ -112,6 +112,7 @@ export interface UserSettings {
   showFollowingOnly: boolean;
   showHovercard: boolean;
   showVideoDownload: boolean;
+  markdownComposer: boolean;
   obsidianHooks: boolean;
   viralThreshold: number; // 0-100 minimum score to display inline viral badge
 }
@@ -127,6 +128,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showFollowingOnly: false,
   showHovercard: true,
   showVideoDownload: true,
+  markdownComposer: false,
   obsidianHooks: true,
   viralThreshold: 55,
 };
