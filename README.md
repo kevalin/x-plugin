@@ -15,6 +15,7 @@ A lightweight Manifest V3 browser extension for **X (x.com)**. It passively read
 - **Relationship Badges**: Shows concise **Mutual** and **Follows** badges next to the author's display name by default, plus an optional **Show following only** sub-toggle in the popup when you want to spot one-way follows (missing API fields are ignored to prevent false labels).
 - **Telemetry Hovercard**: Hover or focus the view count, velocity, or score badge to inspect impressions, breakout ratio, weighted engagement, bookmark rate, a **48h views forecast range** (anchored to X's 48h recommendation window, blending real measured `Δviews/Δt` when a post is seen twice in session), ratio warning (when replies heavily outpace likes), and a local heuristic author quality grade (`S` / `A` / `B` / `C`).
 - **Native Video & GIF Download Button**: Shown only on tweets carrying direct MP4 variants (including quoted video tweets), tucked right before Grok/Bookmark with native hover halos. Single videos download immediately; multi-video tweets open a compact picker menu with resolution, duration, and **Download all**. Toggleable in the popup.
+- **Markdown List Helper (Opt-in)**: Disabled by default. When turned on in the popup, line-start `- ` / `* ` turns into `• ` (both while typing and on paste), `Enter` continues `• ` or increments `1. ` → `2. `, and an empty item exits the list. Skips IME composition states.
 - **Obsidian Web Clipper + Bases Bridge**: Follows a minimal split—Obsidian Web Clipper handles tweet body, hyperlinks, formatting, and images natively via `{{content}}`, while `x-plugin` injects clean single-valued `<meta name="xm-*">` tags for the focal tweet so Bases never receives comment-thread arrays or broken titles.
 - **Unified Compact Numbers & Native Hover Halos**: Numbers from `1,000`–`9,999` format as `K` (e.g. `2.7K`) across both locales, and all injected action-bar buttons reuse X's exact `inset: -8px` circular blue hover halo.
 - **Bilingual UI & Auto Theme (EN / ZH · Light / Dark)**: Auto-detects X's page language or system locale with a live `Auto / 中文 / EN` switcher, and automatically matches the browser's light/dark color scheme (`prefers-color-scheme`).
@@ -92,7 +93,9 @@ pnpm zip:all  # generates Chrome, Edge & Firefox zip packages in .output/
 │   │   ├── clipper-meta.ts         # Single-valued <meta name="xm-*"> bridge
 │   │   ├── dom-injector.ts         # Native action-bar & author-row injector
 │   │   ├── hovercard.ts            # Shared top-layer telemetry hovercard
-│   │   └── styles.css              # Dark / Dim / Light tokens & layout
+│   │   ├── markdown-composer.ts    # Opt-in Draft.js Markdown list helper
+│   │   ├── styles.css              # Dark / Dim / Light tokens & layout
+│   │   └── video-menu.ts           # Multi-video download picker popover
 │   ├── entrypoints/
 │   │   ├── background.ts           # Minimal stateless MV3 service worker
 │   │   ├── content.ts              # Isolated content script & LRU store
@@ -100,6 +103,7 @@ pnpm zip:all  # generates Chrome, Edge & Firefox zip packages in .output/
 │   │   └── popup/                  # React + Tailwind settings popup
 │   └── lib/
 │       ├── i18n.ts                 # EN / ZH strings & locale detection
+│       ├── markdown-list.ts        # Line-start Markdown list helpers
 │       ├── metrics.ts              # Curated & X Algo scoring formulas
 │       ├── obsidian-template.ts    # Bundled template strings for popup copy
 │       ├── parser.ts               # X GraphQL tweet/user parser

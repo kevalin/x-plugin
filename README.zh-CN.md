@@ -15,6 +15,7 @@
 - **关注关系标识**：默认在作者昵称旁显示简洁的「互关」与「关注你」徽标；需要排查单向关注时，可在 Popup 子开关里打开「显示单向已关注」（接口缺少关系字段时不渲染，避免误标）。
 - **悬停指标卡**：鼠标悬停或键盘聚焦到浏览量、流速或火爆值上，会弹出卡片查看浏览数、破圈倍数、加权互动率、收藏率、**48h 浏览量预测区间**（锚定 X 的 48h 推荐窗口；同一条推文在会话里二次刷新时自动融合实测斜率 `Δviews/Δt`）、争议提示，以及本地账号参考等级（`S` / `A` / `B` / `C`）。
 - **原生风格视频 / 动图下载按钮**：仅对包含 MP4 直链的视频推文显示（支持原创与引用推文中的视频），放在右侧 Grok / 书签图标左边。单视频点击直接下载，多视频弹出选择菜单（显示分辨率、时长及「全部下载」），可在 Popup 中开关。
+- **Markdown 列表增强（默认关闭）**：在 Popup 中手动开启后，发帖框行首输入或粘贴 `- ` / `* ` 会自动转成 `• `，回车自动续 `• ` 或递增 `1. ` → `2. `，空列表项再回车自动退出；输入法组合态（IME）期间不介入。
 - **Obsidian Web Clipper + Bases 衔接**：分工尽量简单。推文正文、超链接、排版和配图全部交给 Web Clipper 原生 `{{content}}` 提取；`x-plugin` 只在推文详情页 `<head>` 里写入单值的 `<meta name="xm-*">` 标签（标题、作者、ID、头像、原推链接、发布时间和摘要），避免评论区内容混进 Bases 表格变成数组。
 - **统一数字格式与原生激活圆环**：`1,000–9,999` 的数字在中英文下统一缩写为 `K`（如 `2.7K`），三个注入按钮均复刻 X 原生 `inset: -8px` 蓝色圆形悬停态。
 - **中英文界面与自动明暗主题**：默认跟随 X 页面语言或系统语言，也可以在 Popup 里手动切「自动 / 中文 / EN」；配置界面自动跟随浏览器的浅色/深色主题（`prefers-color-scheme`）切换。
@@ -92,7 +93,9 @@ pnpm zip:all  # 一次性打包 Chrome、Edge 和 Firefox 安装包到 .output/
 │   │   ├── clipper-meta.ts         # 单值 <meta name="xm-*"> 元数据桥接
 │   │   ├── dom-injector.ts         # 底部操作栏与作者行注入逻辑
 │   │   ├── hovercard.ts            # 复用的顶层指标悬停卡
-│   │   └── styles.css              # 三套主题 token 与布局样式
+│   │   ├── markdown-composer.ts    # 可选的 Draft.js Markdown 列表增强
+│   │   ├── styles.css              # 三套主题 token 与布局样式
+│   │   └── video-menu.ts           # 多视频下载选择菜单
 │   ├── entrypoints/
 │   │   ├── background.ts           # 无状态 MV3 service worker
 │   │   ├── content.ts              # 隔离世界内容脚本与 LRU 缓存
@@ -100,6 +103,7 @@ pnpm zip:all  # 一次性打包 Chrome、Edge 和 Firefox 安装包到 .output/
 │   │   └── popup/                  # React + Tailwind 设置面板
 │   └── lib/
 │       ├── i18n.ts                 # 中英文文案与语言检测
+│       ├── markdown-list.ts        # 行首 Markdown 列表转换函数
 │       ├── metrics.ts              # 干货模式与 X 推流模式评分公式
 │       ├── obsidian-template.ts    # Popup 内置复制用模板
 │       ├── parser.ts               # X GraphQL 推文与用户解析
